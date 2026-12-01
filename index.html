@@ -115,7 +115,7 @@ textarea{width:100%;font:inherit;padding:12px;border:1px solid var(--line);borde
 .ck{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:transparent;color:var(--accfg);font-size:1rem;cursor:pointer}
 .row.done .ck{background:var(--acc);border-color:var(--acc)}
 .row.done .t{text-decoration:line-through;color:var(--mut)}
-.mv{flex:none;display:flex;flex-direction:column;gap:2px;margin-left:auto}.mv button{width:34px;height:24px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font-size:.7rem;line-height:1;cursor:pointer;padding:0}.mv button:disabled{opacity:.25;cursor:default}.row.mc .mv button{background:rgba(255,255,255,.55);border-color:rgba(0,0,0,.08)}
+.swr>.row{-webkit-touch-callout:none}.swr.drag{position:relative;z-index:20}.swr.drag>.row{box-shadow:0 10px 24px rgba(0,0,0,.22);transform:scale(1.03);transition:transform .12s,box-shadow .12s}
 .info{flex:1;min-width:0}
 .t{font-weight:600;overflow-wrap:anywhere}
 .m{font-size:.82rem;color:var(--mut)}
@@ -307,29 +307,38 @@ const colorOf=i=>cols[i]||PASTEL[i%PASTEL.length][0];
 const nextCol=used=>{const f=PASTEL.find(p=>!used.includes(p[0]));return f?f[0]:PASTEL[used.length%PASTEL.length][0]};
 const avatar=(c,letter)=>'<span class="ic"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="'+c+'"/><text x="16" y="21" text-anchor="middle" font-size="15" font-weight="700" fill="#4a4a48" font-family="system-ui,sans-serif">'+esc(String(letter||'?').trim().charAt(0).toUpperCase())+'</text></svg></span>';
 const ic=i=>avatar(colorOf(i),names[i]);
-const RAYONS=[['fruits','🥬','Fruits & légumes'],['boulang','🥖','Boulangerie & pâtisserie'],['viande','🥩','Boucherie & poissonnerie'],['charcut','🥓','Charcuterie & traiteur'],['frais','🧀','Crèmerie & fromages'],['epicerie','🥫','Épicerie salée'],['sucre','🍪','Épicerie sucrée & petit-déj'],['boissons','🥤','Boissons'],['hygiene','🧴','Hygiène & beauté'],['maison','🧽','Entretien & maison'],['bebe','🍼','Bébé'],['animaux','🐾','Animaux'],['surgeles','🧊','Surgelés'],['autre','🛒','Autre']];
+const RAYONS=[['fruits','🥬','Fruits & légumes'],['boulang','🥖','Boulangerie'],['viande','🥩','Boucherie & volaille'],['poisson','🐟','Poissonnerie & produits de la mer'],['charcut','🥓','Charcuterie'],['traiteur','🍕','Traiteur & plats préparés'],['fromage','🧀','Fromages'],['frais','🧈','Crèmerie : beurre, œufs, crème'],['yaourts','🍮','Yaourts & desserts frais'],['pates','🍝','Pâtes, riz & féculents'],['conserves','🥫','Conserves & soupes'],['sauces','🫙','Huiles, sauces & épices'],['monde','🌮','Cuisine du monde'],['apero','🥨','Apéritif'],['petitdej','☕','Petit-déj, café & lait'],['biscuits','🍪','Biscuits, chocolat & confiserie'],['patisserie','🧁','Sucre, farine & aide pâtissière'],['eaux','💧','Eaux, jus & sodas'],['alcool','🍷','Vins, bières & alcools'],['hygiene','🧴','Hygiène & beauté'],['maison','🧽','Entretien & maison'],['bebe','🍼','Bébé'],['animaux','🐾','Animaux'],['surgeles','🧊','Surgelés'],['autre','🛒','Autre']];
+const RAY_OLD={epicerie:'conserves',sucre:'petitdej',boissons:'eaux'};
 const GUESS=[
- ['sucre',/sucre glace|pain de mie|biscotte|pains? (burger|hamburger|hot ?dog|pita|brioche)|tortilla|wrap/],
- ['epicerie',/lait de coco|petits? pois|lait (de soja|d avoine|d amande)/],
- ['charcut',/cordon bleu|hachis parmentier|lasagne|plat cuisine/],
- ['frais',/pate (feuilletee|brisee|sablee|a pizza)/],
- ['boulang',/pain au chocolat|chocolatine|chouquette/],
- ['surgeles',/surgel|\bglaces?\b|glacon|esquimau|sorbet|creme glacee|poisson pane|\bbatonnets?\b/],
- ['bebe',/couche|\bbebe|lingette|petits? pots?|lait infantile|biberon|\btetine/],
- ['animaux',/croquette|patee|\bchats?\b|\bchiens?\b|litiere|animaux/],
- ['maison',/lessive|javel|vaisselle|eponge|poubelle|essuie|sopalin|papier toilette|papier wc|\bpq\b|nettoyant|adoucissant|pastilles? lave|\bampoules?\b|\bpiles?\b|aluminium|\bfilm\b|allumette|bougie|desodorisant|serpillere|detergent|vinaigre blanc|gants? menage/],
- ['hygiene',/savon|shampo|dentifrice|brosse|deodorant|gel douche|mouchoir|coton|rasoir|creme (pour les |)(mains?|visage|solaire|hydratante)|maquillage|serviettes? hygien|tampon|protege|demaquill|parfum|vernis|pansement/],
- ['boissons',/\beau\b|eaux|\bjus\b|soda|\bvins?\b|biere|sirop|limonade|coca|cidre|champagne|ice tea|perrier|badoit|evian|orangina|whisky|rhum|aperitif|pastis/],
- ['sucre',/sucre|farine|chocolat|confiture|\bcafe|\bthe\b|tisane|\bmiel\b|biscuit|gateau|cereale|compote|nutella|pate a tartiner|bonbon|madeleine|levure|cacao|crepe|gaufre|cookie|brownie|muesli|sucette|chewing/],
- ['boulang',/\bpains?\b|baguette|croissant|brioche|viennoiserie|\btartes?\b|\bflan\b|patisserie|eclair|fougasse/],
- ['charcut',/jambon|lardon|saucisson|saucisse|chorizo|\bpate\b|rillette|salami|bacon|knack|merguez|traiteur|taboule|quiche|surimi|pizza|terrine|blanc de (poulet|dinde)|nuggets/],
- ['viande',/poulet|viande|steak|b[oe]uf|\bporc|\bveau\b|agneau|dinde|escalope|\bcotes?\b|\broti|hache|poisson|saumon|cabillaud|colin|crevette|moules?\b|filet|canard|lapin|gambas/],
- ['frais',/\blait\b|yaourt|yogourt|fromage|beurre|\boeufs?\b|creme|mozzarella|emmental|gruyere|comte|camembert|raclette|petits? suisses?|skyr|dessert|parmesan|feta|chevre|brie|reblochon|danette|kefir/],
- ['fruits',/pomme|banane|orange|citron|clementine|mandarine|kiwi|fruit|legume|salade|tomate|carotte|courgette|poire|fraise|framboise|myrtille|raisin|oignon|\bail\b|echalote|patate|avocat|champignon|concombre|poireau|poivron|aubergine|brocoli|\bchoux?\b|chou-fleur|epinard|haricots? verts?|melon|pasteque|peche|abricot|cerise|ananas|mangue|radis|persil|basilic|ciboulette|coriandre|courge|potiron|navet|betterave|endive|celeri|fenouil|mache|roquette|gingembre|patate douce|prune/],
- ['epicerie',/\bpates\b|spaghetti|tagliatelle|coquillette|\briz\b|semoule|lentille|pois chiche|\bsel\b|poivre\b|huile|vinaigre|moutarde|mayonnaise|ketchup|conserve|boite|sauce|chips|cacahuete|olive|\bthon\b|sardine|soupe|bouillon|epice|quinoa|puree|cornichon|\bmais\b|haricot|apero|crackers|curry|paprika|cumin|herbes de provence/]];
+ ['surgeles',/surgel|\bglaces?\b|glacon|esquimau|sorbet|creme glacee|poisson pane|\bfrites\b|\bbatonnets?\b|cone glace|buche glacee/],
+ ['bebe',/couche|\bbebe|lingettes? bebe|petits? pots?|lait infantile|lait (1er|2e|2eme|3e|de croissance)|biberon|\btetine|liniment/],
+ ['animaux',/croquette|patee|\bchats?\b|\bchiens?\b|litiere|animaux|friandises? (chat|chien)/],
+ ['maison',/lessive|javel|vaisselle|eponge|poubelle|essuie|sopalin|papier toilette|papier wc|\bpq\b|nettoyant|adoucissant|pastilles? lave|lave[ -]vaisselle|\bampoules?\b|\bpiles?\b|aluminium|papier cuisson|\bfilm\b|allumette|bougie|desodorisant|serpillere|detergent|vinaigre blanc|gants? menage|anticalcaire|sacs? congelation|wc net|destop|insecticide|mouchoirs? de table|\bserviettes? (en )?papier|nappe|gobelet|assiettes? (en )?carton/],
+ ['hygiene',/savon|shampo|apres[ -]shampo|dentifrice|brosse a dent|deodorant|gel douche|mouchoir|coton|rasoir|mousse a raser|creme (pour les |)(mains?|visage|solaire|hydratante|corps)|lait (corps|de toilette|solaire|demaquillant)|maquillage|serviettes? hygien|tampon|protege|demaquill|parfum|vernis|pansement|bain de bouche|fil dentaire|lingettes?|gel hydro|micellaire|sel de bain/],
+ ['alcool',/\bvins?\b|biere|cidre|champagne|cremant|prosecco|whisky|rhum|vodka|\bgin\b|pastis|ricard|porto|martini|aperitif|liqueur|muscadet|bordeaux|rose de provence|cote(s)? du rhone/],
+ ['eaux',/\beaux?\b|\bjus\b|soda|sirop|limonade|\bcoca\b|coca[ -]cola|ice tea|perrier|badoit|evian|volvic|cristaline|orangina|schweppes|oasis|tropicana|pepsi|fanta|redbull|red bull|boisson (gazeuse|energisante)|smoothie|nectar/],
+ ['traiteur',/pate (feuilletee|brisee|sablee|a pizza|a tarte|a crepes?)|cordon bleu|hachis parmentier|lasagne|plats? cuisines?|taboule|quiche|pizza|nuggets|gnocchi|ravioli|tortellini|pates fraiches|salade (de pates|de riz|piemontaise|composee)|guacamole|houmous|hummus|tapenade|tzatziki|traiteur|croque[ -]monsieur|feuillete|tarte salee|samoussa|nems|sushi|cocktail de crevette|carottes rapees|celeri remoulade/],
+ ['yaourts',/yaourt|yogourt|skyr|fromage blanc|faisselle|petits? suisses?|dessert|danette|creme (dessert|vanille|au chocolat|caramel)|riz au lait|semoule au lait|kefir|liegeois|mousse au chocolat|ile flottante|panna cotta|tiramisu|activia|actimel/],
+ ['petitdej',/pain de mie|biscotte|brioche|pains? (burger|hamburger|hot ?dog|pita|au lait)|pain d epices?|pancake|pain grille/],
+ ['boulang',/pain au chocolat|chocolatine|chouquette|croissant|baguette|\bpains?\b|viennoiserie|\btartes?\b|tartelette|\bflan\b|patisserie|eclair|fougasse|millefeuille|religieuse|paris[ -]brest|ficelle|batard|boule de campagne/],
+ ['monde',/tortilla|wrap|lait de coco|creme de coco|sauce soja|\bsoja sauce|nouilles|ramen|curry (vert|rouge)|tex[ -]mex|fajita|taco|chili|wasabi|nuoc|sriracha|feuilles de riz|vermicelles de riz|beurre de cacahuete|cuisine (asiatique|mexicaine|indienne)|harissa|ras el hanout/],
+ ['petitdej',/\bcafe|capsules?|dosettes?|\bthe\b|tisane|infusion|chicoree|cereale|muesli|granola|corn ?flakes|chocapic|special k|confiture|marmelade|\bmiel\b|pate a tartiner|nutella|cacao|chocolat en poudre|nesquik|banania|ricore|lait (de soja|d avoine|d amande|de riz|vegetal)|boisson vegetale|lait (demi[ -]ecreme|ecreme|entier|uht)|\blait\b(?! (frais|cru|concentre))/],
+ ['patisserie',/\bsucre|farine|levure|maizena|preparation|pepites|vanille|chocolat (patissier|a cuire|dessert|noir dessert)|compote|fruits au sirop|creme de marrons|poudre d amandes?|amandes? en poudre|lait concentre|sucre glace|vermicelles|colorant|gelatine|arome|noix de coco rapee|raisins secs|fruits secs|amandes? (effilees|entieres|emondees)|noisettes? (entieres|en poudre)|cerneaux|pruneaux|abricots secs|dattes/],
+ ['sauces',/huile|vinaigre|moutarde|mayonnaise|ketchup|\bsauces?\b|pesto|\bsel\b|poivre\b|epice|curry|paprika|cumin|curcuma|herbes|thym|laurier|origan|muscade|cannelle|bouillon|cube|cornichon|concentre de tomate|coulis|vinaigrette|ail en poudre|piment|bearnaise|bechamel|\bnoix de muscade/],
+ ['apero',/chips|cacahuete|crackers|biscuits? apero|apero|\bolives?\b|\btuc\b|pistache|noix de cajou|bretzel|pringles|curly|soufflee|melange (apero|de graines)|^noisettes?$|^amandes?$|^noix$|fruits secs apero/],
+ ['biscuits',/biscuit|gateau|madeleine|cookie|brownie|bonbon|\bchocolats?\b|tablette|sucette|chewing|gaufre|crepe|\bbarres?\b|kinder|petit beurre|prince|oreo|marshmallow|guimauve|dragee|caramel|pate de fruits?|reglisse|financier|quatre[ -]quarts|palmier|speculoos|cake\b|galette/],
+ ['conserves',/conserve|\bboites?\b|\bthon\b|sardine|maquereau|\bmais\b|petits? pois|haricots? (blancs|rouges|coco|lingots|beurre)|flageolet|cassoulet|choucroute|soupe|veloute|\bpuree de tomates?|tomates? (pelees|concassees)|lentilles cuisinees|champignons de paris (en boite|emince)|macedoine|ratatouille|anchois|rillettes de (thon|sardine)/],
+ ['pates',/\bpates\b|spaghetti|tagliatelle|coquillette|penne|fusilli|macaroni|torti|farfalle|linguine|\briz\b|semoule|couscous|lentille|pois chiche|quinoa|boulgour|\bble\b|ebly|puree|flocons|chapelure|polenta|feculent/],
+ ['poisson',/poisson|saumon|cabillaud|colin|merlu|\blieu\b|crevette|\bmoules?\b|gambas|surimi|truite|\bbar\b|dorade|\bsoles?\b|huitre|crabe|fruits de mer|calamar|encornet|seiche|st[ -]jacques|saint[ -]jacques|langoustine|bulot|tourteau|rillettes de saumon|oeufs de lump|tarama|hareng|haddock|lotte|julienne|thon frais/],
+ ['charcut',/jambon|lardon|saucisson|chorizo|\bpate\b|rillette|salami|bacon|terrine|blanc de (poulet|dinde)|coppa|rosette|bresaola|mortadelle|knack|saucisses? de strasbourg|allumettes|andouille|boudin|foie gras|magret seche|viande des grisons|speck|pancetta|charcuterie/],
+ ['viande',/poulet|volaille|viande|steak|b[oe]uf|\bporc\b|\bveau\b|agneau|dinde|escalope|\bcotes?\b|cotelette|\broti|hache|filet mignon|\bfilets?\b|canard|lapin|saucisses?|merguez|chipolata|brochette|bavette|entrecote|magret|cuisses?|aiguillette|blanquette|bourguignon|tournedos|jarret|echine|gigot|pintade|caille|onglet|paleron|joue|osso|tripes|abats|foie de/],
+ ['fromage',/fromage|mozzarella|emmental|gruyere|comte|camembert|raclette|parmesan|feta|chevre|\bbrie\b|reblochon|roquefort|bleu d|cantal|tomme|mimolette|boursin|kiri|vache qui rit|saint[ -](nectaire|marcellin|moret|agur)|coulommiers|burrata|ricotta|mascarpone|halloumi|\brape\b|beaufort|morbier|munster|maroilles|abondance|ossau|cheddar|gouda|edam|babybel|tartiflette|fondue|pont[ -]l eveque|livarot|carre frais|st moret|fourme/],
+ ['frais',/lait (frais|cru)|\boeufs?\b|beurre|\bcreme\b|creme (fraiche|liquide|entiere|epaisse)|margarine|pate fraiche/],
+ ['fruits',/pomme|banane|orange|citron|clementine|mandarine|kiwi|fruit|legume|salade|laitue|tomate|carotte|courgette|poire|fraise|framboise|myrtille|raisin|oignon|\bail\b|echalote|patate|avocat|champignon|concombre|poireau|poivron|aubergine|brocoli|\bchoux?\b|chou-fleur|epinard|haricots? verts?|melon|pasteque|peche|nectarine|abricot|cerise|ananas|mangue|radis|persil|basilic|ciboulette|coriandre|menthe|courge|potiron|butternut|navet|betterave|endive|celeri|fenouil|mache|roquette|gingembre|prune|grenade|litchi|pamplemousse|figue|artichaut|asperge|petit pois frais|pousses|germes|herbes fraiches|\bmais doux\b/],
+ ['conserves',/haricot/]];
 const nrm=t=>String(t).toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’']/g,' ');
 const guess=t=>{const n=nrm(t);for(const [id,re] of GUESS)if(re.test(n))return id;return 'autre'};
-const rayOf=x=>{const g=guess(x.t);return g!=='autre'?g:(RAYONS.some(r=>r[0]===x.r)?x.r:'autre')};
+const rayOf=x=>{const g=guess(x.t);if(g!=='autre')return g;const r=RAY_OLD[x.r]||x.r;return RAYONS.some(q=>q[0]===r)?r:'autre'};
 const KINDS={task:['🧹','Tâche'],rdv:['📅','RDV'],sport:['🏃','Activité'],vac:['🏖️','Vacances'],anniv:['🎂','Anniversaire']};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -636,14 +645,47 @@ async function remapMembers(map){
 }
 let pickedDay=null,todoWho=null;
 const todoKey=x=>x.ord!=null?x.ord:(x.at||0);
-async function todoMove(id,dir){
-  const o=todos.filter(todoSees).filter(x=>!x.done).sort((a,b)=>todoKey(a)-todoKey(b)),i=o.findIndex(x=>x.id===id),j=i+dir;
-  if(i<0||j<0||j>=o.length)return;
-  const a=o[i],b=o[j];let ka=todoKey(a),kb=todoKey(b);
-  if(ka===kb){kb=ka+(dir>0?1:-1)}
-  if(db){await Promise.all([todoPatchQ(a.id,{ord:kb}),todoPatchQ(b.id,{ord:ka})])}
-  else{a.ord=kb;b.ord=ka;render()}
+async function todoReorder(ids){
+  const full=todos.filter(x=>!x.done).sort((a,b)=>todoKey(a)-todoKey(b)),set=new Set(ids);
+  const q=ids.map(id=>todos.find(x=>x.id===id)).filter(Boolean);
+  const out=full.map(x=>set.has(x.id)?q.shift():x);
+  const ch=[];out.forEach((x,i)=>{if(x.ord!==i){x.ord=i;ch.push(x)}});
+  if(db)await Promise.all(ch.map(x=>todoPatchQ(x.id,{ord:x.ord})));
 }
+let dg=null,dgT=null,dgPend=false;
+document.addEventListener('pointerdown',e=>{
+  if(tab!=='todo'||e.button>0)return;const r=e.target.closest('.row[data-sw="td"]');if(!r||r.classList.contains('done'))return;
+  const x0=e.clientX,y0=e.clientY,pid=e.pointerId;clearTimeout(dgT);
+  dgT=setTimeout(()=>{dgT=null;
+    if(sp){sp.r.style.transform='';sp.r.parentNode.classList.remove('swg','arm');sp=null}
+    const w=r.parentNode;w.classList.add('drag');try{r.setPointerCapture(pid)}catch(x){}
+    dg={w,id:r.dataset.id,pid,y:y0,off:0};if(navigator.vibrate)navigator.vibrate(15);
+  },380);
+  const mv=ev=>{if(ev.pointerId===pid&&dgT&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>8){clearTimeout(dgT);dgT=null}};
+  const up=()=>{clearTimeout(dgT);dgT=null;document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up)};
+  document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+});
+document.addEventListener('pointermove',e=>{
+  if(!dg||e.pointerId!==dg.pid)return;
+  let dy=e.clientY-dg.y;const w=dg.w;
+  const ok=x=>x&&x.classList.contains('swr')&&x.querySelector('.row[data-sw="td"]:not(.done)');
+  for(let k=0;k<50;k++){
+    const p=w.previousElementSibling,n=w.nextElementSibling;
+    if(ok(p)&&dy<0){const h=p.offsetHeight+6;if(dy<-h/2){w.parentNode.insertBefore(w,p);dg.y-=h;dy+=h;continue}}
+    if(ok(n)&&dy>0){const h=n.offsetHeight+6;if(dy>h/2){w.parentNode.insertBefore(n,w);dg.y+=h;dy-=h;continue}}
+    break}
+  w.style.transform='translateY('+dy+'px)';
+  if(e.clientY<70)window.scrollBy(0,-8);else if(e.clientY>innerHeight-150)window.scrollBy(0,8);
+});
+function dgEnd(e){
+  if(!dg||e.pointerId!==dg.pid)return;const w=dg.w;dg=null;swBlock=Date.now();
+  w.style.transition='transform .15s ease';w.style.transform='';
+  const ids=[...document.querySelectorAll('#list .row[data-sw="td"]:not(.done)')].map(r=>r.dataset.id);
+  setTimeout(()=>{w.classList.remove('drag');w.style.transition='';todoReorder(ids).then(()=>render());if(!db)render()},160);
+}
+document.addEventListener('pointerup',dgEnd);document.addEventListener('pointercancel',dgEnd);
+document.addEventListener('touchmove',e=>{if(dg)e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>{if(tab==='todo'&&e.target.closest('.row[data-sw="td"]'))e.preventDefault()});
 async function todoPatchQ(id,data){try{await db.doc('todos/'+id).update(data)}catch(e){console.error(e)}}
 const todoSees=x=>todoWho===null||!(x.who||[]).length||x.who.some(i=>todoWho.includes(i));
 const todoAv=()=>'<div class="avrow"><button class="av'+(todoWho===null?' on':'')+'" data-twho="all"><span class="avall">👪</span><span>Tous</span></button>'+names.map((n,i)=>'<button class="av'+(todoWho!==null&&todoWho.includes(i)?' on':(todoWho!==null?' dim':''))+'" data-twho="'+i+'">'+ic(i)+'<span>'+esc(n)+'</span></button>').join('')+'</div>';
@@ -730,6 +772,7 @@ cfgQuotes=quotesOn;
 const safe=f=>{try{f()}catch(e){console.error(e)}};
 let wxErr='';
 function render(){
+  if(dg){dgPend=true;return}
   if(tab!=='month')pickedDay=null;
   if(tab==='home')who=null;
   persistLocal();
@@ -789,12 +832,12 @@ function render(){
   } else if(tab==='todo'){
     const vis=todos.filter(todoSees),o=vis.filter(x=>!x.done).sort((a,b)=>todoKey(a)-todoKey(b)),dn=vis.filter(x=>x.done);
     h='<div class="shh"><b style="font-size:1.45rem">✅ To-do list</b><span>'+(vis.length?dn.length+' / '+vis.length+' faites':'Rien à faire')+'</span></div>'+(names.length?todoAv():'')+(vis.length?'<div class="bar2"><i style="width:'+(100*dn.length/vis.length)+'%"></i></div>':'')
-     +o.concat(dn).map((x,i)=>{const bg=rowBg(x);return swWrap('<div class="row'+(x.done?' done':'')+(bg?' mc':'')+'"'+bg+' data-sw="td" data-id="'+x.id+'"><div class="info" data-tedit="'+x.id+'" style="cursor:pointer"><div class="t">'+esc(x.t)+'</div></div>'+(x.done?'':'<div class="mv"><button data-tup="'+x.id+'" aria-label="Monter"'+(i?'':' disabled')+'>▲</button><button data-tdn="'+x.id+'" aria-label="Descendre"'+(i<o.length-1?'':' disabled')+'>▼</button></div>')+'</div>',x.done)}).join('')
+     +o.concat(dn).map((x,i)=>{const bg=rowBg(x);return swWrap('<div class="row'+(x.done?' done':'')+(bg?' mc':'')+'"'+bg+' data-sw="td" data-id="'+x.id+'"><div class="info" data-tedit="'+x.id+'" style="cursor:pointer"><div class="t">'+esc(x.t)+'</div></div>'+'</div>',x.done)}).join('')
      +(!todos.length?'<div class="empty">Rien à faire 🎉<br>Touchez le bouton + pour ajouter une tâche.</div>':(!vis.length?'<div class="empty">Rien à faire pour cette sélection 🎉</div>':''))
      +(dn.length?'<button class="link" id="td-clear">Retirer les tâches terminées</button>':'');
   } else if(tab==='shop'){
     const tot=shop.length,got=shop.filter(s=>s.done).length;
-    const TINT={fruits:'120,200,110',boulang:'245,190,90',viande:'240,120,120',charcut:'235,140,160',frais:'110,170,235',epicerie:'200,160,110',sucre:'230,150,90',boissons:'90,200,215',hygiene:'230,140,210',maison:'170,130,230',bebe:'150,200,240',animaux:'180,150,120',surgeles:'120,200,240',autre:'160,160,160'};
+    const TINT={fruits:'120,200,110',boulang:'245,190,90',viande:'240,120,120',poisson:'110,180,230',charcut:'235,140,160',traiteur:'240,160,110',fromage:'250,210,90',frais:'250,230,140',yaourts:'150,200,240',pates:'225,185,120',conserves:'200,160,110',sauces:'190,170,90',monde:'235,130,90',apero:'230,170,80',petitdej:'190,140,100',biscuits:'230,150,90',patisserie:'240,170,200',eaux:'90,200,215',alcool:'180,90,130',hygiene:'230,140,210',maison:'170,130,230',bebe:'150,200,240',animaux:'180,150,120',surgeles:'120,200,240',autre:'160,160,160'};
     h='<div class="shh"><b style="font-size:1.45rem">🛒 Ma liste</b><span>'+(tot?got+' / '+tot+' dans le panier':'Rien à acheter')+'</span></div>'+(tot?'<div class="bar2"><i style="width:'+(100*got/tot)+'%"></i></div>':'')
      +histDrop()
      +RAYONS.map(r=>{const g=shop.filter(s=>rayOf(s)===r[0]).sort((a,b)=>(!!a.done)-(!!b.done));return g.length?'<div class="rc" style="background:rgba('+TINT[r[0]]+',.2);border-color:rgba('+TINT[r[0]]+',.5)"><div class="rh"><span>'+r[1]+' '+esc(r[2])+'</span><small>'+g.length+'</small></div><div class="chips2">'+g.map(s=>'<button class="pill'+(s.done?' got':'')+'" data-sck="'+s.id+'">'+esc(s.t)+'</button>').join('')+'</div></div>':''}).join('')
@@ -1080,7 +1123,6 @@ document.addEventListener('click',async e=>{
   if(d.hsel!==undefined&&d.hsel!==''){const id=d.hsel;hdSel.has(id)?hdSel.delete(id):hdSel.add(id);el.classList.toggle('on');el.firstChild.textContent=hdSel.has(id)?'✓':'';const n=hdSel.size,g=$('#hd-add');if(g){g.disabled=!n;g.textContent='Ajouter'+(n?' '+n+' article'+(n>1?'s':''):'')}const f=$('#hd-none');if(!!f!==!!n)render();return}
   if(el.id==='hd-none'){hdSel.clear();render();return}
   if(el.id==='hd-add'){const l=hist.filter(h=>hdSel.has(h.id));hdSel.clear();hdOpen=false;hdQ='';for(const h of l)await addFromHist(h);render();return}
-  if(d.tup||d.tdn){todoMove(d.tup||d.tdn,d.tup?-1:1);return}
   if(d.tck){const x=todos.find(y=>y.id===d.tck);if(x)todoPatch(x.id,{done:!x.done});return}
   if(d.ie!==undefined){const x=imgEvents[+d.ie];if(x){x.on=!x.on;drawPanel()}return}
   if(d.sck){const s=shop.find(x=>x.id===d.sck);shopPatch(s.id,{done:!s.done});return}
