@@ -880,7 +880,8 @@ function drawPanel0(){
      +'<label>Zone scolaire (vacances)</label><div class="seg">'+[['A','Zone A'],['B','Zone B'],['C','Zone C']].map(([k,l])=>'<button class="'+(cfgZone===k?'on':'')+'" data-zone="'+k+'">'+l+'</button>').join('')+'</div>'
      +'<div class="m" style="margin-top:6px">Calendrier officiel 2026-2027. Les vacances 2027-2028 seront ajoutées à leur publication. 🎉 Les jours fériés sont automatiques.</div>'
      +(su?'':'<label>Lieu de la météo et du surf</label><button class="chip" id="cfg-place" style="width:100%;text-align:left">📍 '+esc(curPlace().name)+'</button>'
-       +famBlock()+'<label>Sauvegarde</label><div class="chips"><button class="chip" id="bk-save">💾 Sauvegarder mes données</button><span class="chip" style="position:relative;overflow:hidden;cursor:pointer">📥 Restaurer une sauvegarde<input type="file" accept="application/json,.json" id="bk-in" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0"></span></div>')
+       +famBlock()+'<label>Sauvegarde</label><div class="chips"><button class="chip" id="bk-save">💾 Sauvegarder mes données</button><span class="chip" style="position:relative;overflow:hidden;cursor:pointer">📥 Restaurer une sauvegarde<input type="file" accept="application/json,.json" id="bk-in" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0"></span></div>'
+       +'<label>Agenda</label><div class="chips"><span class="chip" style="position:relative;overflow:hidden;cursor:pointer">📅 Importer un calendrier (.ics)<input type="file" id="ics-in" aria-label="Importer un calendrier" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0"></span></div>')
      +(cfgMsg?'<div class="m" style="margin-top:8px">'+esc(cfgMsg)+'</div>':'')
      +(su?'<label>Code de verrouillage (4 chiffres)</label><input type="password" inputmode="numeric" maxlength="4" class="pinin" id="setup-pin" placeholder="••••" autocomplete="off" value="'+esc(pinTyped)+'"><div class="m">Demandé à chaque ouverture des paramètres.</div>':'<div class="chips" style="margin-top:10px"><button class="chip" id="cfg-lock">🔒 Verrouiller</button><button class="chip" id="cfg-pinchg">🔑 Changer le code</button></div>')
      +'<button class="go" id="cfg-ok">'+(su?'Commencer':'Enregistrer')+'</button>';
@@ -944,7 +945,7 @@ function drawPanel0(){
     $('#panel').innerHTML='<h2>📷 Événements trouvés</h2>'
      +(imgErr?'<div class="m">'+esc(imgErr)+'</div>':'')
      +(!imgErr&&!imgEvents.length?'<div class="m">Aucun événement détecté sur cette image.</div>':'')
-     +imgEvents.map((x,i)=>'<button class="chip'+(x.on?' on':'')+'" style="display:block;width:100%;text-align:left;margin-bottom:8px" data-ie="'+i+'">'+(x.on?'✓ ':'')+esc(x.t)+'<br><small>'+esc(new Date(x.date+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+(x.time?' · '+esc(x.time)+(x.end?'–'+esc(x.end):''):'')+(x.place?' · 📍 '+esc(x.place):'')+(x.note?' · '+esc(x.note):'')+'</small></button>').join('')
+     +imgEvents.map((x,i)=>'<button class="chip'+(x.on?' on':'')+'" style="display:block;width:100%;text-align:left;margin-bottom:8px" data-ie="'+i+'">'+(x.on?'✓ ':'')+esc(x.t)+'<br><small>'+esc(new Date(x.date+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+(x.dateEnd?' → '+esc(new Date(x.dateEnd+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})):'')+(x.dup?' · déjà dans l’agenda':'')+(x.rr?' · répétition non reprise':'')+(x.time?' · '+esc(x.time)+(x.end?'–'+esc(x.end):''):'')+(x.place?' · 📍 '+esc(x.place):'')+(x.note?' · '+esc(x.note):'')+'</small></button>').join('')
      +(imgEvents.length?'<label>Personnes concernées (rien = toute la famille)</label><div class="chips">'+names.map((nm,i)=>'<button class="chip'+(form.who.includes(i)?' on':'')+'" data-fw="'+i+'">'+ic(i)+esc(nm)+'</button>').join('')+'</div><button class="go" id="img-ok"'+(n?'':' disabled')+'>Ajouter '+n+' événement'+(n>1?'s':'')+'</button>':'<button class="go" id="img-manual">✏️ Saisir l’événement à la main</button><button class="link" id="s-done" style="width:100%;text-align:center">Fermer</button>');
     return;
   }
@@ -1347,6 +1348,45 @@ function importBackup(file){
   };
   r.readAsText(file);
 }
+/* import d'un calendrier .ics : les événements passent par l'écran de validation avant d'être ajoutés */
+function parseIcs(txt){
+  const un=s=>s.replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').trim(),out=[];let c=null,sub=0,cal='';
+  const when=v=>{
+    const m=v.match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)\d{0,2}(Z)?)?/);if(!m)return null;
+    if(m[6]){const d=new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5]));return {k:key(d),h:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}}
+    return {k:m[1]+'-'+m[2]+'-'+m[3],h:m[4]?m[4]+':'+m[5]:''};
+  };
+  for(const l of txt.replace(/\r?\n[ \t]/g,'').split(/\r?\n/)){
+    const m=l.match(/^([A-Za-z-]+)((?:;[^:"]*(?:"[^"]*"[^:"]*)*)?):(.*)$/);if(!m)continue;
+    const n=m[1].toUpperCase(),v=m[3];
+    if(n==='X-WR-CALNAME')cal=un(v);
+    else if(n==='BEGIN'){if(v==='VEVENT'){c={};sub=0}else if(c)sub++}
+    else if(n==='END'&&c){
+      if(v!=='VEVENT'){sub--;continue}
+      if(c.s&&!c.x){
+        let de=c.e?c.e.k:'';
+        if(de&&!c.s.h){const d=new Date(de+'T12:00');d.setDate(d.getDate()-1);de=key(d)}
+        const o={t:c.t||'Événement',kind:'rdv',date:c.s.k,dateEnd:de>c.s.k?de:'',time:c.s.h,end:c.s.h&&c.e?c.e.h:'',place:c.p||'',note:c.n||'',rr:!!c.r};
+        o.dup=tasks.some(t=>t.t===o.t&&t.date===o.date&&(t.dateEnd||'')===o.dateEnd&&(t.time||'')===o.time);o.on=!o.dup;out.push(o);
+      }
+      c=null;
+    }
+    else if(c&&!sub){if(n==='SUMMARY')c.t=un(v);else if(n==='LOCATION')c.p=un(v);else if(n==='DESCRIPTION')c.n=un(v).slice(0,300);else if(n==='DTSTART')c.s=when(v);else if(n==='DTEND')c.e=when(v);else if(n==='RRULE')c.r=1;else if(n==='STATUS'&&v==='CANCELLED')c.x=1}
+  }
+  return {cal,ev:out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)};
+}
+function importIcs(file){
+  const r=new FileReader();
+  r.onload=()=>{
+    const d=parseIcs(String(r.result));
+    if(!d.ev.length){cfgMsg='Aucun événement trouvé : choisissez un fichier calendrier (.ics).';drawPanel();return}
+    resetForm();editId=null;fromPick=false;imgErr='';imgEvents=d.ev;
+    const w=nrm(d.cal).split(/[^a-z0-9]+/);form.who=names.map((n,i)=>w.includes(nrm(n).trim())?i:-1).filter(i=>i>=0);
+    mode='imgres';drawPanel();$('#panel').scrollTop=0;
+  };
+  r.readAsText(file);
+}
+document.addEventListener('change',e=>{if(e.target.id==='ics-in'&&e.target.files[0])importIcs(e.target.files[0])});
 document.addEventListener('change',e=>{if(e.target.id==='bk-in'&&e.target.files[0])importBackup(e.target.files[0])});
 
 /* ---------- démarrage ---------- */
