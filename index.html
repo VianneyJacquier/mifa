@@ -784,7 +784,7 @@ function render(){
   const allToday=forDay(today),todays=allToday.filter(t=>t.kind!=='vac'&&t.kind!=='ferie'&&!t.virt),holi=allToday.filter(t=>t.kind==='ferie'||t.virt);
   const left=todays.filter(t=>!(t.done||{})[today]).length;
   let b='';
-  if(!db&&tab==='home'&&names.length){const lb=localStorage.getItem('mifaLastBackup')||'';const gap=lb?Math.floor((new Date(today+'T12:00')-new Date(lb+'T12:00'))/864e5):999;if(gap>=30)b+='<div class="banner">💾 Pensez à sauvegarder vos données'+(lb?' (dernière sauvegarde le '+esc(fs(lb))+')':' (aucune sauvegarde pour l’instant)')+' : ⚙️ puis « Sauvegarder mes données ».</div>'}
+  if(tab==='home'&&names.length){const lb=localStorage.getItem('mifaLastBackup')||'';const gap=lb?Math.floor((new Date(today+'T12:00')-new Date(lb+'T12:00'))/864e5):999;if(gap>=7)b+='<div class="banner">💾 Pensez à sauvegarder vos données'+(lb?' (dernière sauvegarde le '+esc(fs(lb))+')':' (aucune sauvegarde pour l’instant)')+' : ⚙️ puis « Sauvegarder mes données ».</div>'}
   if(!db){if(saveErr)b+='<div class="banner" style="color:#d33">'+esc(saveErr)+'</div>'}
   if(tab==='home'&&'Notification' in window&&Notification.permission==='default') b+='<button id="notif" class="link" style="margin:0 0 8px">🔔 Activer les rappels du matin</button>';
   $('#brief').innerHTML=(tab==='shop'||tab==='todo')?'':b;
@@ -1326,7 +1326,40 @@ function exportBackup(){
   document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
   try{localStorage.setItem('mifaLastBackup',today)}catch(e){}
-  cfgMsg='Sauvegarde téléchargée.';drawPanel();
+  cfgMsg='Sauvegarde téléchargée : '+bkCount(tasks.length,todos.length,shop.length,hist.length)+'. Rangez le fichier hors du téléphone.';drawPanel();
+}
+const bkCount=(a,b,c,h)=>a+' événement(s), '+b+' tâche(s), '+c+' article(s) de courses, '+h+' article(s) d’historique';
+/* Restauration en mode synchronisé : ajoute seulement ce qui manque en ligne, n'écrase et ne supprime rien. */
+let restoring=false;
+async function restoreOnline(d){
+  if(restoring)return;
+  const say=m=>{cfgMsg=m;if($('#bk-in'))drawPanel()};
+  if(!db.addMissing){say('Mise à jour incomplète : fermez puis rouvrez Mifa, et réessayez.');return}
+  if(navigator.onLine===false){say('Pas de connexion : la restauration a besoin d’internet.');return}
+  const old=Array.isArray(d.names)?d.names:[],key=n=>String(n||'').trim().toLowerCase();
+  const cur=names.length?names:old,lost=new Set();
+  // Les personnes sont enregistrées par position : on les retrouve par leur prénom.
+  const fixWho=w=>(w||[]).map(i=>{const j=cur.findIndex(n=>key(n)===key(old[i]));if(j<0)lost.add(old[i]||'?');return j}).filter(j=>j>=0);
+  const list=[];
+  const take=(col,arr,have,withWho)=>{
+    const ids=new Set(have.map(x=>x.id));let n=0;
+    for(const x of (Array.isArray(arr)?arr:[])){
+      if(!x||!x.id||String(x.id).includes('/')||ids.has(x.id))continue;
+      const {id,...o}=x;if(withWho)o.who=fixWho(o.who);
+      list.push([col+'/'+id,o]);n++;
+    }
+    return n;
+  };
+  const n=[take('tasks',d.tasks,tasks,true),take('todos',d.todos,todos,true),take('shopping',d.shop,shop,false),take('shophist',d.hist,hist,false)];
+  if(!names.length&&old.length)list.push(['config/family',{names:old,cols:d.cols||[],bdays:d.bdays||[],zone:d.zone||zone,surf:d.surfOn!==false}]);
+  if(!list.length){say('Rien à restaurer : tout le contenu de cette sauvegarde est déjà en ligne.');return}
+  if(!confirm('Ajouter ce qui manque : '+bkCount(...n)+' ?\n\nRien ne sera écrasé ni supprimé, mais ce que vous aviez supprimé depuis cette sauvegarde reviendra.'+(lost.size?'\n\nAbsent de la famille actuelle : '+[...lost].join(', ')+'. Ses éléments seront attribués aux autres personnes concernées ou à toute la famille.':'')))return;
+  restoring=true;say('Restauration en cours, gardez Mifa ouverte…');
+  let ok=0,ko=0;const base=db;
+  try{
+    for(let i=0;i<list.length;i+=10)await Promise.all(list.slice(i,i+10).map(async([p,o])=>{try{if(await base.addMissing(p,o))ok++}catch(e){ko++;console.error(e)}}));
+  }finally{restoring=false}
+  say(ko?'Restauration incomplète : '+ok+' ajouté(s), '+ko+' en échec. Vous pouvez relancer sans risque de doublon.':'Restauration terminée : '+ok+' élément(s) ajouté(s).');
 }
 function importBackup(file){
   const r=new FileReader();
@@ -1334,7 +1367,7 @@ function importBackup(file){
     try{
       const d=JSON.parse(String(r.result));
       if(d.app!=='Mifa'||!Array.isArray(d.tasks))throw new Error('format');
-      if(db){cfgMsg='La restauration se fait en mode local, sans base en ligne.';drawPanel();return}
+      if(db){restoreOnline(d);return}
       if(Array.isArray(d.names))names=d.names;
       cols=Array.isArray(d.cols)?d.cols:[];
       bdays=Array.isArray(d.bdays)?d.bdays:[];

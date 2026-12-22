@@ -122,6 +122,17 @@
     // Les écritures sont optimistes : on n'attend pas la confirmation du serveur (utile hors connexion).
     var fire = function (pr) { pr.catch(function (e) { console.error(e); }); return Promise.resolve(); };
     return {
+      // Ajoute un document seulement s'il n'existe pas sur le serveur (transaction : échoue hors connexion).
+      addMissing: function (p, o) {
+        var r = ref(p);
+        return fs.runTransaction(function (t) {
+          return t.get(r).then(function (s) {
+            if (s.exists) return false;
+            t.set(r, clean(o));
+            return true;
+          });
+        });
+      },
       doc: function (p) {
         var r = ref(p);
         return {
