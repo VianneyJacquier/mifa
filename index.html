@@ -920,16 +920,19 @@ function homeRow(t,k){
 }
 function renderHome(){
   const S=laSuite(),tmr=shiftDay(today,1),autre=(t,k)=>!(S&&S.k===k&&S.t.id===t.id),jour=evDuJour(today).filter(t=>t.kind!=='ferie'&&!t.virt);
-  const l=forDay(today).filter(t=>t.kind!=='vac'&&isOpen(t,today)&&autre(t,today)),d=forDay(tmr).filter(t=>t.kind!=='vac'&&isOpen(t,tmr)&&autre(t,tmr));
+  const l=forDay(today).filter(t=>t.kind!=='vac'&&isOpen(t,today)&&autre(t,today)),duJour=k=>forDay(k).filter(t=>t.kind!=='vac'&&isOpen(t,k)&&autre(t,k)),mt=k=>{const w=wx&&wx.days&&wx.days.find(g=>g.d===k);return w?esc(w.wi)+' '+esc(w.lo)+'° / '+esc(w.hi)+'°':''};
+  // l'encadré bleu annonce déjà demain : le saumon montre le reste de demain, sinon après-demain, sinon rien
+  let kd=tmr,d=duJour(tmr),lab='Demain';const hd=!!S&&S.k===tmr;
+  if(hd){if(d.length)lab='Demain aussi';else{kd=shiftDay(today,2);d=duJour(kd);lab='Après-demain'}}
   let h='';
   if(S){
-    const t=S.t,row='<div class="row hero"'+(t.virt?'':' data-sw="ev" data-id="'+t.id+'" data-k="'+S.k+'"')+'><div class="info"'+infoDe(t,S.k)+'><small>'+esc(S.lab)+'</small><div class="hbx"><div class="hw1">'+(t.time?'<b>'+esc(t.time)+(t.end?'<i> – '+esc(t.end)+'</i>':'')+'</b>':'')+'<span>'+(t.ico||'')+' '+esc(t.t)+'</span>'+(t.place?'<em>'+esc(t.place)+'</em>':'')+'</div>'+avs(t)+'</div></div></div>';
+    const t=S.t,row='<div class="row hero"'+(t.virt?'':' data-sw="ev" data-id="'+t.id+'" data-k="'+S.k+'"')+'><div class="info"'+infoDe(t,S.k)+'><small>'+esc(S.lab)+(hd&&mt(tmr)?' · '+mt(tmr):'')+'</small><div class="hbx"><div class="hw1">'+(t.time?'<b>'+esc(t.time)+(t.end?'<i> – '+esc(t.end)+'</i>':'')+'</b>':'')+'<span>'+(t.ico||'')+' '+esc(t.t)+'</span>'+(t.place?'<em>'+esc(t.place)+'</em>':'')+'</div>'+avs(t)+'</div></div></div>';
     h+=t.virt||S.k>today?row:swWrap(row,false);
   }else h+='<div class="row hero"><div class="info"><small>À venir</small><div class="hbx"><div class="hw1"><span>Rien de prévu</span><em>Touchez + pour ajouter un événement</em></div></div></div></div>';
   if(!S||S.k!==today)h+='<div class="day">Aujourd’hui</div>'+(jour.some(t=>isOpen(t,today))?'':'<div class="m libre">'+(jour.length?'Tout est fait ✅':'Journée libre ☀️')+'</div>');
   h+=l.map(t=>homeRow(t,today)).join('');
-  const w=wx&&wx.days&&wx.days.find(g=>g.d===tmr);
-  h+='<div class="dem"><div class="dt"><small>Demain</small>'+(w?'<span>'+esc(w.wi)+' '+esc(w.lo)+'° / '+esc(w.hi)+'°</span>':'')+'</div>'+(d.map(t=>'<div class="dl"'+infoDe(t,tmr)+'>'+(t.time?'<b>'+esc(t.time)+'</b>':'')+(t.virt||t.kind==='ferie'?'<span class="gi">'+(t.ico||'')+'</span>':'')+'<span class="tt">'+(estConge(t)?'🌴 ':'')+esc(t.t)+'</span>'+(t.kind==='bac'?'':avs(t))+'</div>').join('')||'<div class="dl m">'+(S&&S.k===tmr?'Rien d’autre de prévu':'Rien de prévu')+'</div>')+'</div>';
+  const w=lab==='Demain aussi'?'':mt(kd);
+  if(!hd||d.length)h+='<div class="dem"><div class="dt"><small>'+lab+'</small>'+(w?'<span>'+w+'</span>':'')+'</div>'+(d.map(t=>'<div class="dl"'+infoDe(t,kd)+'>'+(t.time?'<b>'+esc(t.time)+'</b>':'')+(t.virt||t.kind==='ferie'?'<span class="gi">'+(t.ico||'')+'</span>':'')+'<span class="tt">'+(estConge(t)?'🌴 ':'')+esc(t.t)+'</span>'+(t.kind==='bac'?'':avs(t))+'</div>').join('')||'<div class="dl m">'+'Rien de prévu'+'</div>')+'</div>';
   // tuiles
   const c=wx&&wx.days&&wx.days.find(g=>g.d===today),su=(wx&&wx.surf)||{},ma=mareeData(su),reste=shop.filter(x=>!x.done).length,af=todos.filter(x=>!x.done).length,v=vacances();
   const tu=(id,at,ico,b,sub,cls)=>'<button class="tu '+cls+(id&&homeOpen===id?' on':'')+'" '+at+(id?' aria-expanded="'+(homeOpen===id)+'"':'')+'><i>'+ico+'</i><b>'+b+'</b><small>'+sub+'</small></button>';
