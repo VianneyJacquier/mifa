@@ -46,14 +46,14 @@
   function ask(fs, canCancel) {
     return new Promise(function (resolve) {
       var o = document.createElement('div');
-      o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff;color:#1b2b2b;font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto';
+      o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fbf3e4;color:#22302f;font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto';
       var B = 'display:block;width:100%;box-sizing:border-box;padding:14px;margin:10px 0;border-radius:14px;font-size:17px;border:0;cursor:pointer;';
       o.innerHTML = '<div style="max-width:420px;width:100%"><h1 style="font-size:24px;margin:0 0 10px;text-transform:none;cursor:default">🔗 Connecter ce téléphone</h1>' +
         '<p style="line-height:1.4;margin:0 0 10px">Saisissez le code de connexion (10 caractères). Il est affiché dans ⚙️ sur l’autre téléphone.</p>' +
         '<input id="m-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX" style="width:100%;box-sizing:border-box;padding:14px;font-size:22px;letter-spacing:2px;text-transform:uppercase;border:2px solid #cfdad9;border-radius:12px;background:#fff;color:#1b2b2b">' +
         '<div id="m-err" style="color:#c62828;min-height:22px;margin-top:6px"></div>' +
-        '<button id="m-ok" style="' + B + 'background:#1f8a87;color:#fff">Connecter</button>' +
-        (canCancel ? '<button id="m-back" style="' + B + 'background:#e8f1f0;color:#1b2b2b">Annuler</button>' : '') + '</div>';
+        '<button id="m-ok" style="' + B + 'background:#17405a;color:#fff">Connecter</button>' +
+        (canCancel ? '<button id="m-back" style="' + B + 'background:#f3ead8;color:#1b2b2b">Annuler</button>' : '') + '</div>';
       document.body.appendChild(o);
       function $(id) { return o.querySelector('#' + id); }
       function err(m) { $('m-err').textContent = m; $('m-ok').disabled = false; }
