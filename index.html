@@ -16,7 +16,7 @@ body::before{content:"";position:fixed;left:0;right:0;bottom:0;height:38%;z-inde
 body::after{content:"";position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:10px;width:92px;height:92px;z-index:-1;pointer-events:none;opacity:.9;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg stroke='%23ffcf99' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M50 6v10M50 84v10M6 50h10M84 50h10M19 19l7 7M74 74l7 7M81 19l-7 7M26 74l-7 7'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='22' fill='%23ffd9a8'/%3E%3C/svg%3E") center/contain no-repeat}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body{background:linear-gradient(180deg,#1b2530 0%,#1d3a43 70%,#23505a 100%) fixed}}
 :root[data-theme="dark"] body{background:linear-gradient(180deg,#1b2530 0%,#1d3a43 70%,#23505a 100%) fixed}
-main{max-width:560px;margin:0 auto;padding:16px}
+main{position:relative;max-width:560px;margin:0 auto;padding:16px}
 h1{font-size:1.5rem;margin:4px 0 0;text-transform:capitalize;cursor:pointer}
 .brief{background:var(--acc);color:var(--accfg);border-radius:16px;padding:14px 16px;margin-bottom:14px;cursor:pointer}
 .brief b{font-size:1.1rem}
@@ -169,13 +169,15 @@ select{min-height:48px}
 @media (prefers-color-scheme:dark){html{background:#1d3a43}}
 
 /* ---- Design A : tableau de bord ---- */
-#sub{display:flex;justify-content:flex-end;height:34px;margin:-35px 0 10px;pointer-events:none}
-#date{color:var(--tx);padding-right:44px}
+#sub{position:absolute;top:16px;right:16px;margin:0}
+#date{color:var(--tx);padding-right:40px;margin-bottom:12px;font-size:1.2rem;line-height:1.35}
+#date span{white-space:nowrap}
+#date small{display:inline-block;margin-left:2px;font-size:.9rem;font-weight:500;color:var(--mut);text-transform:none}
 .calbar{margin-bottom:8px}
 .navb{border:0;background:none;color:var(--acc);font:inherit;font-size:1.6rem;line-height:1;padding:0 12px;cursor:pointer;min-height:40px}
 .cal.wk .cd{aspect-ratio:auto;height:52px}
 .surfbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px 12px;margin:12px 0}
-.gear{pointer-events:auto;border:0;background:transparent;border-radius:50%;width:34px;height:34px;font-size:.95rem;box-shadow:none;opacity:.5;cursor:pointer;line-height:1}
+.gear{border:0;background:transparent;border-radius:50%;width:34px;height:34px;font-size:.95rem;box-shadow:none;opacity:.5;cursor:pointer;line-height:1}
 .pinin{width:100%;font:inherit;font-size:1.6rem;letter-spacing:.5em;text-align:center;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--tx);margin-bottom:6px}
 .avrow{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 12px;margin-bottom:4px;-webkit-overflow-scrolling:touch}
 .av{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:var(--tx);font:inherit;font-size:.8rem;cursor:pointer;min-width:62px;padding:0;transition:opacity .2s}
@@ -636,6 +638,22 @@ const todoAv=()=>'<div class="avrow"><button class="av'+(todoWho===null?' on':''
 const avRow=()=>'<div class="avrow"><button class="av'+(who===null?' on':'')+'" data-who="all"><span class="avall">👪</span><span>Tous</span></button>'+names.map((n,i)=>'<button class="av'+(who!==null&&who.includes(i)?' on':(who!==null?' dim':''))+'" data-who="'+i+'">'+ic(i)+'<span>'+esc(n)+'</span></button>').join('')+'</div>';
 const dayTitle=k=>{const df=Math.round((new Date(k+'T12:00')-new Date(today+'T12:00'))/864e5);return df===0?'Aujourd’hui':df===1?'Demain':new Date(k+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})};
 function upcomingDays(n){const out=[];for(let i=0;i<n;i++){const d=new Date(today+'T12:00');d.setDate(d.getDate()+i);const k=key(d);if(forDay(k).some(t=>t.kind!=='vac'))out.push(k)}return out}
+/* Fête du jour : une ligne par mois, un nom par jour (29 février inclus) */
+const FETES=[
+'Marie,Basile,Geneviève,Odilon,Édouard,Mélaine,Raymond,Lucien,Alix,Guillaume,Paulin,Tatiana,Yvette,Nina,Rémi,Marcel,Roseline,Prisca,Marius,Sébastien,Agnès,Vincent,Barnard,François de Sales,Conversion de Paul,Paule,Angèle,Thomas d’Aquin,Gildas,Martine,Marcelle',
+'Ella,Théophane,Blaise,Véronique,Agathe,Gaston,Eugénie,Jacqueline,Apolline,Arnaud,Héloïse,Félix,Béatrice,Valentin,Claude,Julienne,Alexis,Bernadette,Gabin,Aimée,Damien,Isabelle,Lazare,Modeste,Roméo,Nestor,Honorine,Romain,Auguste',
+'Aubin,Charles le Bon,Guénolé,Casimir,Olive,Colette,Félicité,Jean de Dieu,Françoise,Vivien,Rosine,Justine,Rodrigue,Mathilde,Louise,Bénédicte,Patrice,Cyrille,Joseph,Herbert,Clémence,Léa,Victorien,Catherine de Suède,Humbert,Larissa,Habib,Gontran,Gwladys,Amédée,Benjamin',
+'Hugues,Sandrine,Richard,Isidore,Irène,Marcellin,Jean-Baptiste de la Salle,Julie,Gautier,Fulbert,Stanislas,Jules,Ida,Maxime,Paterne,Benoît-Joseph,Anicet,Parfait,Emma,Odette,Anselme,Alexandre,Georges,Fidèle,Marc,Alida,Zita,Valérie,Catherine de Sienne,Robert',
+'Joseph,Boris,Philippe et Jacques,Sylvain,Judith,Prudence,Gisèle,Désiré,Pacôme,Solange,Estelle,Achille,Rolande,Matthias,Denise,Honoré,Pascal,Éric,Yves,Bernardin,Constantin,Émile,Didier,Donatien,Sophie,Bérenger,Augustin,Germain,Aymar,Ferdinand,Pétronille',
+'Justin,Blandine,Kévin,Clotilde,Igor,Norbert,Gilbert,Médard,Diane,Landry,Barnabé,Guy,Antoine de Padoue,Élisée,Germaine,Jean-François Régis,Hervé,Léonce,Romuald,Silvère,Louis de Gonzague,Alban,Audrey,Jean-Baptiste,Prosper,Anthelme,Fernand,Irénée,Pierre et Paul,Martial',
+'Thierry,Martinien,Thomas,Florent,Antoine,Mariette,Raoul,Thibault,Amandine,Ulrich,Benoît,Olivier,Henri et Joël,Camille,Donald,Elvire,Charlotte,Frédéric,Arsène,Marina,Victor,Marie-Madeleine,Brigitte,Christine,Jacques,Anne et Joachim,Nathalie,Samson,Marthe,Juliette,Ignace de Loyola',
+'Alphonse,Julien Eymard,Lydie,Jean-Marie Vianney,Abel,Transfiguration,Gaëtan,Dominique,Amour,Laurent,Claire,Clarisse,Hippolyte,Évrard,Marie,Armel,Hyacinthe,Hélène,Jean Eudes,Bernard,Christophe,Fabrice,Rose de Lima,Barthélemy,Louis,Natacha,Monique,Augustin,Sabine,Fiacre,Aristide',
+'Gilles,Ingrid,Grégoire,Rosalie,Raïssa,Bertrand,Reine,Adrien,Alain,Inès,Adelphe,Apollinaire,Aimé,Croix glorieuse,Roland,Édith,Renaud,Nadège,Émilie,Davy,Matthieu,Maurice,Constant,Thècle,Hermann,Côme et Damien,Vincent de Paul,Venceslas,Michel,Jérôme',
+'Thérèse,Léger,Gérard,François d’Assise,Fleur,Bruno,Serge,Pélagie,Denis,Ghislain,Firmin,Wilfried,Géraud,Juste,Thérèse d’Avila,Edwige,Baudouin,Luc,René,Adeline,Céline,Élodie,Jean de Capistran,Florentin,Crépin,Dimitri,Émeline,Jude,Narcisse,Bienvenue,Quentin',
+'Toussaint,Défunts,Hubert,Charles,Sylvie,Bertille,Carine,Geoffroy,Théodore,Léon,Martin,Christian,Brice,Sidoine,Albert,Marguerite,Élisabeth,Aude,Tanguy,Edmond,Présentation de Marie,Cécile,Clément,Flora,Catherine,Delphine,Séverin,Jacques de la Marche,Saturnin,André',
+'Florence,Viviane,François-Xavier,Barbara,Gérald,Nicolas,Ambroise,Immaculée Conception,Pierre Fourier,Romaric,Daniel,Corentin,Lucie,Odile,Ninon,Alice,Gaël,Gatien,Urbain,Théophile,Pierre Canisius,Françoise-Xavière,Armand,Adèle,Noël,Étienne,Jean,Saints Innocents,David,Roger,Sylvestre'
+].map(m=>m.split(','));
+const feteOf=d=>FETES[d.getMonth()][d.getDate()-1]||'';
 let calView='week';
 const shiftDay=(k,n)=>{const d=new Date(k+'T12:00');d.setDate(d.getDate()+n);return key(d)};
 const weekStart=k=>shiftDay(k,-((new Date(k+'T12:00').getDay()+6)%7));
@@ -663,7 +681,7 @@ function render(){
   persistLocal();
   safe(renderWx);safe(renderVac);
   const now=new Date();
-  $('#date').textContent=now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  $('#date').innerHTML='<span>'+esc(now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+'</span> <small>Fête : '+esc(feteOf(now))+'</small>';
   const onHome=tab==='home';$('#date').style.display=onHome?'':'none';$('#sub').style.display=onHome?'':'none';
   $('#sub').innerHTML=onHome?'<button id="cfg" class="gear" aria-label="Paramètres">⚙️</button>':'';
   const allToday=forDay(today),todays=allToday.filter(t=>t.kind!=='vac'&&t.kind!=='ferie'&&!t.virt),holi=allToday.filter(t=>t.kind==='ferie'||t.virt);
