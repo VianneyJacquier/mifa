@@ -1,4 +1,4 @@
-/* Mifa : synchronisation entre téléphones via Firebase Firestore, avec un code famille. */
+/* Mifa : synchronisation entre téléphones via Firebase Firestore, avec un code de connexion. */
 (function () {
   'use strict';
   var ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', KEY = 'mifaFamily', LEN = 10;
@@ -17,100 +17,56 @@
   function pretty(c) { return c.slice(0, 5) + '-' + c.slice(5); }
   function getCode() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
   function setCode(c) { try { localStorage.setItem(KEY, c); } catch (e) {} }
-  function gen() {
-    var a = new Uint8Array(LEN), s = '';
-    (window.crypto || window.msCrypto).getRandomValues(a);
-    for (var i = 0; i < LEN; i++) s += ALPHA[a[i] % ALPHA.length];
-    return s;
-  }
-  function inviteUrl() {
-    return location.origin + location.pathname.replace(/index\.html$/, '') + '?f=' + getCode();
-  }
-  function share() {
-    var url = inviteUrl();
-    if (navigator.share) {
-      navigator.share({ title: 'Mifa', text: 'Rejoins notre famille sur Mifa', url: url }).catch(function () {});
-    } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(url).then(function () { alert('Lien d’invitation copié.'); });
-    } else { prompt('Copiez ce lien :', url); }
-  }
-  function leave() {
-    if (confirm('Quitter cette famille sur ce téléphone ?\nLes données restent en ligne : vous pourrez la rejoindre avec le code.')) {
-      try { localStorage.removeItem(KEY); } catch (e) {}
-      location.reload();
-    }
-  }
-
-  // Lien d'invitation : ?f=CODE
-  try {
-    var p = new URLSearchParams(location.search).get('f');
-    if (p) {
-      var n = norm(p), cur = getCode();
-      if (valid(n) && (!valid(cur) || cur === n || confirm('Rejoindre une nouvelle famille sur ce téléphone ?'))) setCode(n);
-      history.replaceState(null, '', location.pathname);
-    }
-  } catch (e) {}
-
+  // Le code relie ce téléphone aux données en ligne. Sans lui, un téléphone neuf ou réinitialisé ne peut plus y accéder.
   window.famBlock = function () {
     if (!configured()) return '';
     var c = getCode();
     if (valid(c)) {
-      return '<label>Famille synchronisée</label><div class="m">Code famille : <b>' + pretty(c) +
-        '</b><br>Toute personne qui a ce code voit vos listes, tâches et événements.</div>' +
-        '<div class="chips"><button class="chip" id="fam-share">📤 Inviter quelqu’un</button>' +
-        '<button class="chip" id="fam-leave">🚪 Quitter cette famille</button></div>';
+      return '<label>Synchronisation</label><div class="m">Code de connexion : <b>' + pretty(c) +
+        '</b><br>À noter en lieu sûr : il est indispensable pour retrouver vos données sur un nouveau téléphone.</div>';
     }
-    if (c === 'local') {
-      return '<label>Synchronisation</label><div class="chips"><button class="chip" id="fam-leave">🔄 Activer la synchronisation famille</button></div>';
-    }
-    return '';
+    return '<label>Synchronisation</label><div class="m">Ce téléphone n’est pas synchronisé. Faites d’abord une sauvegarde ci-dessous.</div>' +
+      '<div class="chips"><button class="chip" id="fam-connect">🔄 Connecter ce téléphone</button></div>';
   };
-  window.MifaFamily = { share: share, leave: leave };
+  window.MifaFamily = {
+    linked: function () { return valid(getCode()); },
+    connect: function () { ask(openFs(), true).then(function (c) { if (c) location.reload(); }); }
+  };
 
-  function ask() {
+  var store = null;
+  function openFs() {
+    if (store) return store;
+    if (!firebase.apps.length) firebase.initializeApp(cfg);
+    store = firebase.firestore();
+    try { store.enablePersistence({ synchronizeTabs: true }).catch(function () {}); } catch (e) {}
+    return store;
+  }
+
+  // Demande le code et vérifie qu'il correspond à des données existantes avant de l'enregistrer.
+  function ask(fs, canCancel) {
     return new Promise(function (resolve) {
       var o = document.createElement('div');
       o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff;color:#1b2b2b;font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto';
-      document.body.appendChild(o);
       var B = 'display:block;width:100%;box-sizing:border-box;padding:14px;margin:10px 0;border-radius:14px;font-size:17px;border:0;cursor:pointer;';
-      var P = B + 'background:#1f8a87;color:#fff;', S = B + 'background:#e8f1f0;color:#1b2b2b;';
-      function box(inner) { o.innerHTML = '<div style="max-width:420px;width:100%">' + inner + '</div>'; }
+      o.innerHTML = '<div style="max-width:420px;width:100%"><h1 style="font-size:24px;margin:0 0 10px;text-transform:none;cursor:default">🔗 Connecter ce téléphone</h1>' +
+        '<p style="line-height:1.4;margin:0 0 10px">Saisissez le code de connexion (10 caractères). Il est affiché dans ⚙️ sur l’autre téléphone.</p>' +
+        '<input id="m-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX" style="width:100%;box-sizing:border-box;padding:14px;font-size:22px;letter-spacing:2px;text-transform:uppercase;border:2px solid #cfdad9;border-radius:12px;background:#fff;color:#1b2b2b">' +
+        '<div id="m-err" style="color:#c62828;min-height:22px;margin-top:6px"></div>' +
+        '<button id="m-ok" style="' + B + 'background:#1f8a87;color:#fff">Connecter</button>' +
+        (canCancel ? '<button id="m-back" style="' + B + 'background:#e8f1f0;color:#1b2b2b">Annuler</button>' : '') + '</div>';
+      document.body.appendChild(o);
       function $(id) { return o.querySelector('#' + id); }
-      function home() {
-        box('<h1 style="font-size:26px;margin:0 0 10px">👋 Bienvenue dans Mifa</h1>' +
-          '<p style="line-height:1.4;margin:0 0 14px">Mifa synchronise vos listes, tâches et événements entre les téléphones de la famille grâce à un <b>code famille</b>.</p>' +
-          '<button id="m-new" style="' + P + '">➕ Créer ma famille</button>' +
-          '<button id="m-join" style="' + S + '">🔗 J’ai déjà un code</button>' +
-          '<button id="m-solo" style="background:none;border:0;color:#1f8a87;text-decoration:underline;font-size:15px;margin-top:8px;cursor:pointer">Utiliser sans synchronisation (ce téléphone seul)</button>');
-        $('m-new').onclick = created; $('m-join').onclick = join;
-        $('m-solo').onclick = function () { o.remove(); resolve(null); };
-      }
-      function created() {
-        var c = gen(); setCode(c);
-        box('<h1 style="font-size:24px;margin:0 0 10px">✅ Famille créée</h1>' +
-          '<p style="margin:0 0 6px">Votre code famille :</p>' +
-          '<div style="font-size:30px;font-weight:700;letter-spacing:2px;margin:6px 0 12px;color:#1f8a87">' + pretty(c) + '</div>' +
-          '<p style="line-height:1.4;margin:0 0 10px">Envoyez le lien d’invitation à votre famille : ils rejoindront automatiquement. Vous retrouverez ce code dans ⚙️.</p>' +
-          '<button id="m-share" style="' + S + '">📤 Inviter (partager le lien)</button>' +
-          '<button id="m-go" style="' + P + '">Continuer</button>');
-        $('m-share').onclick = share;
-        $('m-go').onclick = function () { o.remove(); resolve(c); };
-      }
-      function join() {
-        box('<h1 style="font-size:24px;margin:0 0 10px">🔗 Rejoindre une famille</h1>' +
-          '<p style="margin:0 0 8px">Saisissez le code famille (10 caractères) :</p>' +
-          '<input id="m-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX" style="width:100%;box-sizing:border-box;padding:14px;font-size:22px;letter-spacing:2px;text-transform:uppercase;border:2px solid #cfdad9;border-radius:12px">' +
-          '<div id="m-err" style="color:#d33;min-height:22px;margin-top:6px"></div>' +
-          '<button id="m-ok" style="' + P + '">Rejoindre</button>' +
-          '<button id="m-back" style="' + S + '">Retour</button>');
-        $('m-ok').onclick = function () {
-          var c = norm($('m-code').value);
-          if (!valid(c)) { $('m-err').textContent = 'Code invalide : 10 lettres ou chiffres.'; return; }
+      function err(m) { $('m-err').textContent = m; $('m-ok').disabled = false; }
+      if (canCancel) $('m-back').onclick = function () { o.remove(); resolve(null); };
+      $('m-ok').onclick = function () {
+        var c = norm($('m-code').value);
+        if (!valid(c)) { err('Code invalide : 10 lettres ou chiffres.'); return; }
+        $('m-ok').disabled = true; $('m-err').textContent = 'Vérification…';
+        fs.collection('families').doc(c).collection('config').doc('family').get({ source: 'server' }).then(function (s) {
+          if (!s.exists) { err('Aucune donnée ne correspond à ce code.'); return; }
           setCode(c); o.remove(); resolve(c);
-        };
-        $('m-back').onclick = home;
-      }
-      home();
+        }).catch(function () { err('Vérification impossible : connexion internet nécessaire.'); });
+      };
     });
   }
 
@@ -157,14 +113,9 @@
     if (!configured()) return null;
     var code = getCode();
     if (code === 'local') return null;
-    if (!valid(code)) {
-      code = await ask();
-      if (!code) { setCode('local'); return null; }
-    }
     try {
-      if (!firebase.apps.length) firebase.initializeApp(cfg);
-      var fs = firebase.firestore();
-      try { fs.enablePersistence({ synchronizeTabs: true }).catch(function () {}); } catch (e) {}
+      var fs = openFs();
+      if (!valid(code)) code = await ask(fs, false);
       return makeDb(fs, code);
     } catch (e) { console.error(e); return null; }
   }

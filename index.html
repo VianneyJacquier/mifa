@@ -91,9 +91,6 @@ label.chk input{width:22px;height:22px}
 .shh span{font-size:.85rem;color:var(--mut)}
 .bar2{height:8px;border-radius:6px;background:var(--line);margin-bottom:14px;overflow:hidden}
 .bar2 i{display:block;height:100%;background:var(--acc);border-radius:6px}
-.rc{border:1px solid;border-radius:16px;padding:10px 12px 12px;margin-bottom:10px}
-.rh{font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between}
-.rh small{color:var(--mut);font-weight:600}
 .chips2{display:flex;flex-wrap:wrap;gap:8px}
 .bi{display:flex;align-items:center;gap:8px;margin-top:6px}
 .pb{display:inline-flex;flex-direction:column;width:7px;height:20px;border-radius:4px;overflow:hidden;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.7)}
@@ -175,10 +172,7 @@ select{min-height:48px}
 #sub{display:flex;justify-content:space-between;align-items:center;min-height:40px;margin:2px 0 8px}
 #date{color:var(--tx)}
 .greet{display:block;font-weight:700;font-size:1.05rem;margin-bottom:2px}
-.qt{display:inline}
-.qa{display:inline;font-style:normal;font-size:.85rem;color:var(--mut);margin-left:.4em;white-space:nowrap}
-.qa::before{content:"— "}
-.quote{flex:1;min-width:0;color:var(--tx);font-style:italic;font-size:.98rem;line-height:1.4;padding:4px 0}
+.quote{flex:1;min-width:0;color:var(--tx);font-size:.98rem;line-height:1.4;padding:4px 0}
 .calbar{margin-bottom:8px}
 .navb{border:0;background:none;color:var(--acc);font:inherit;font-size:1.6rem;line-height:1;padding:0 12px;cursor:pointer;min-height:40px}
 .cal.wk .cd{aspect-ratio:auto;height:52px}
@@ -192,15 +186,10 @@ select{min-height:48px}
 .av.on span:last-child{font-weight:700;color:var(--acc)}
 .av.dim{opacity:.4}
 .cfgrow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.cfgrow input{flex:1}
+.cfgrow b{flex:1;min-width:0}
+.cfgrow input{flex:none;width:165px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--tx);min-height:44px}
 .cfgrow .ic svg{width:34px;height:34px}
 #today .day{margin-top:0}
-.swrow{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 12px 42px}
-.sw{width:30px;height:30px;min-height:30px;border-radius:50%;border:2px solid transparent;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
-.sw.on{border-color:var(--tx)}
-.bdrow{display:flex;align-items:center;gap:10px;margin:-4px 0 12px 42px}
-.bdrow span{font-size:.85rem;color:var(--mut);white-space:nowrap}
-.bdrow input{flex:1;min-width:0;font:inherit;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--tx);min-height:44px}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(0,0,0,.08)}
 .nav button{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-size:.7rem;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;cursor:pointer;min-height:48px}
 .nav button i{font-style:normal;font-size:1.25rem;line-height:1.2}
@@ -301,44 +290,14 @@ function showErr(m){
 window.addEventListener('error',ev=>showErr(ev.message));
 window.addEventListener('unhandledrejection',ev=>showErr((ev.reason&&ev.reason.message)||ev.reason));
 const DAYS=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'], ORDER=[1,2,3,4,5,6,0];
-const PASTEL=[['#f8b9cb','Rose'],['#b7e4d2','Menthe'],['#bcd8f4','Bleu ciel'],['#ffe49c','Jaune'],['#d9c8f3','Lavande'],['#ffcdb0','Pêche'],['#cdeaa6','Pistache'],['#aee6e2','Turquoise']];
+const COULEURS=['#ffe49c','#ffcdb0','#cdeaa6','#aee6e2'];
+/* Icône et couleur fixes de chaque membre, reconnues au début du prénom (dépôt public : aucun prénom écrit en clair). */
+const LOOKS=[[/^v/,'🚲','#9fdcae'],[/^lu/,'🏄‍♀️','#a5cdf7'],[/^r/,'🦄','#f9b5cf'],[/^l[iy]/,'🐰','#ccb5f4']];
+const lookOf=i=>LOOKS.find(l=>l[0].test(hdNorm(names[i]||'').trim()));
 let cols=[],bdays=[];
-const colorOf=i=>cols[i]||PASTEL[i%PASTEL.length][0];
-const nextCol=used=>{const f=PASTEL.find(p=>!used.includes(p[0]));return f?f[0]:PASTEL[used.length%PASTEL.length][0]};
-const avatar=(c,letter)=>'<span class="ic"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="'+c+'"/><text x="16" y="21" text-anchor="middle" font-size="15" font-weight="700" fill="#4a4a48" font-family="system-ui,sans-serif">'+esc(String(letter||'?').trim().charAt(0).toUpperCase())+'</text></svg></span>';
-const ic=i=>avatar(colorOf(i),names[i]);
-const RAYONS=[['fruits','🥬','Fruits & légumes'],['boulang','🥖','Boulangerie'],['viande','🥩','Boucherie & volaille'],['poisson','🐟','Poissonnerie & produits de la mer'],['charcut','🥓','Charcuterie'],['traiteur','🍕','Traiteur & plats préparés'],['fromage','🧀','Fromages'],['frais','🧈','Crèmerie : beurre, œufs, crème'],['yaourts','🍮','Yaourts & desserts frais'],['pates','🍝','Pâtes, riz & féculents'],['conserves','🥫','Conserves & soupes'],['sauces','🫙','Huiles, sauces & épices'],['monde','🌮','Cuisine du monde'],['apero','🥨','Apéritif'],['petitdej','☕','Petit-déj, café & lait'],['biscuits','🍪','Biscuits, chocolat & confiserie'],['patisserie','🧁','Sucre, farine & aide pâtissière'],['eaux','💧','Eaux, jus & sodas'],['alcool','🍷','Vins, bières & alcools'],['hygiene','🧴','Hygiène & beauté'],['maison','🧽','Entretien & maison'],['bebe','🍼','Bébé'],['animaux','🐾','Animaux'],['surgeles','🧊','Surgelés'],['autre','🛒','Autre']];
-const RAY_OLD={epicerie:'conserves',sucre:'petitdej',boissons:'eaux'};
-const GUESS=[
- ['surgeles',/surgel|\bglaces?\b|glacon|esquimau|sorbet|creme glacee|poisson pane|\bfrites\b|\bbatonnets?\b|cone glace|buche glacee/],
- ['bebe',/couche|\bbebe|lingettes? bebe|petits? pots?|lait infantile|lait (1er|2e|2eme|3e|de croissance)|biberon|\btetine|liniment/],
- ['animaux',/croquette|patee|\bchats?\b|\bchiens?\b|litiere|animaux|friandises? (chat|chien)/],
- ['maison',/lessive|javel|vaisselle|eponge|poubelle|essuie|sopalin|papier toilette|papier wc|\bpq\b|nettoyant|adoucissant|pastilles? lave|lave[ -]vaisselle|\bampoules?\b|\bpiles?\b|aluminium|papier cuisson|\bfilm\b|allumette|bougie|desodorisant|serpillere|detergent|vinaigre blanc|gants? menage|anticalcaire|sacs? congelation|wc net|destop|insecticide|mouchoirs? de table|\bserviettes? (en )?papier|nappe|gobelet|assiettes? (en )?carton/],
- ['hygiene',/savon|shampo|apres[ -]shampo|dentifrice|brosse a dent|deodorant|gel douche|mouchoir|coton|rasoir|mousse a raser|creme (pour les |)(mains?|visage|solaire|hydratante|corps)|lait (corps|de toilette|solaire|demaquillant)|maquillage|serviettes? hygien|tampon|protege|demaquill|parfum|vernis|pansement|bain de bouche|fil dentaire|lingettes?|gel hydro|micellaire|sel de bain/],
- ['alcool',/\bvins?\b|biere|cidre|champagne|cremant|prosecco|whisky|rhum|vodka|\bgin\b|pastis|ricard|porto|martini|aperitif|liqueur|muscadet|bordeaux|rose de provence|cote(s)? du rhone/],
- ['eaux',/\beaux?\b|\bjus\b|soda|sirop|limonade|\bcoca\b|coca[ -]cola|ice tea|perrier|badoit|evian|volvic|cristaline|orangina|schweppes|oasis|tropicana|pepsi|fanta|redbull|red bull|boisson (gazeuse|energisante)|smoothie|nectar/],
- ['traiteur',/pate (feuilletee|brisee|sablee|a pizza|a tarte|a crepes?)|cordon bleu|hachis parmentier|lasagne|plats? cuisines?|taboule|quiche|pizza|nuggets|gnocchi|ravioli|tortellini|pates fraiches|salade (de pates|de riz|piemontaise|composee)|guacamole|houmous|hummus|tapenade|tzatziki|traiteur|croque[ -]monsieur|feuillete|tarte salee|samoussa|nems|sushi|cocktail de crevette|carottes rapees|celeri remoulade/],
- ['yaourts',/yaourt|yogourt|skyr|fromage blanc|faisselle|petits? suisses?|dessert|danette|creme (dessert|vanille|au chocolat|caramel)|riz au lait|semoule au lait|kefir|liegeois|mousse au chocolat|ile flottante|panna cotta|tiramisu|activia|actimel/],
- ['petitdej',/pain de mie|biscotte|brioche|pains? (burger|hamburger|hot ?dog|pita|au lait)|pain d epices?|pancake|pain grille/],
- ['boulang',/pain au chocolat|chocolatine|chouquette|croissant|baguette|\bpains?\b|viennoiserie|\btartes?\b|tartelette|\bflan\b|patisserie|eclair|fougasse|millefeuille|religieuse|paris[ -]brest|ficelle|batard|boule de campagne/],
- ['monde',/tortilla|wrap|lait de coco|creme de coco|sauce soja|\bsoja sauce|nouilles|ramen|curry (vert|rouge)|tex[ -]mex|fajita|taco|chili|wasabi|nuoc|sriracha|feuilles de riz|vermicelles de riz|beurre de cacahuete|cuisine (asiatique|mexicaine|indienne)|harissa|ras el hanout/],
- ['petitdej',/\bcafe|capsules?|dosettes?|\bthe\b|tisane|infusion|chicoree|cereale|muesli|granola|corn ?flakes|chocapic|special k|confiture|marmelade|\bmiel\b|pate a tartiner|nutella|cacao|chocolat en poudre|nesquik|banania|ricore|lait (de soja|d avoine|d amande|de riz|vegetal)|boisson vegetale|lait (demi[ -]ecreme|ecreme|entier|uht)|\blait\b(?! (frais|cru|concentre))/],
- ['patisserie',/\bsucre|farine|levure|maizena|preparation|pepites|vanille|chocolat (patissier|a cuire|dessert|noir dessert)|compote|fruits au sirop|creme de marrons|poudre d amandes?|amandes? en poudre|lait concentre|sucre glace|vermicelles|colorant|gelatine|arome|noix de coco rapee|raisins secs|fruits secs|amandes? (effilees|entieres|emondees)|noisettes? (entieres|en poudre)|cerneaux|pruneaux|abricots secs|dattes/],
- ['sauces',/huile|vinaigre|moutarde|mayonnaise|ketchup|\bsauces?\b|pesto|\bsel\b|poivre\b|epice|curry|paprika|cumin|curcuma|herbes|thym|laurier|origan|muscade|cannelle|bouillon|cube|cornichon|concentre de tomate|coulis|vinaigrette|ail en poudre|piment|bearnaise|bechamel|\bnoix de muscade/],
- ['apero',/chips|cacahuete|crackers|biscuits? apero|apero|\bolives?\b|\btuc\b|pistache|noix de cajou|bretzel|pringles|curly|soufflee|melange (apero|de graines)|^noisettes?$|^amandes?$|^noix$|fruits secs apero/],
- ['biscuits',/biscuit|gateau|madeleine|cookie|brownie|bonbon|\bchocolats?\b|tablette|sucette|chewing|gaufre|crepe|\bbarres?\b|kinder|petit beurre|prince|oreo|marshmallow|guimauve|dragee|caramel|pate de fruits?|reglisse|financier|quatre[ -]quarts|palmier|speculoos|cake\b|galette/],
- ['conserves',/conserve|\bboites?\b|\bthon\b|sardine|maquereau|\bmais\b|petits? pois|haricots? (blancs|rouges|coco|lingots|beurre)|flageolet|cassoulet|choucroute|soupe|veloute|\bpuree de tomates?|tomates? (pelees|concassees)|lentilles cuisinees|champignons de paris (en boite|emince)|macedoine|ratatouille|anchois|rillettes de (thon|sardine)/],
- ['pates',/\bpates\b|spaghetti|tagliatelle|coquillette|penne|fusilli|macaroni|torti|farfalle|linguine|\briz\b|semoule|couscous|lentille|pois chiche|quinoa|boulgour|\bble\b|ebly|puree|flocons|chapelure|polenta|feculent/],
- ['poisson',/poisson|saumon|cabillaud|colin|merlu|\blieu\b|crevette|\bmoules?\b|gambas|surimi|truite|\bbar\b|dorade|\bsoles?\b|huitre|crabe|fruits de mer|calamar|encornet|seiche|st[ -]jacques|saint[ -]jacques|langoustine|bulot|tourteau|rillettes de saumon|oeufs de lump|tarama|hareng|haddock|lotte|julienne|thon frais/],
- ['charcut',/jambon|lardon|saucisson|chorizo|\bpate\b|rillette|salami|bacon|terrine|blanc de (poulet|dinde)|coppa|rosette|bresaola|mortadelle|knack|saucisses? de strasbourg|allumettes|andouille|boudin|foie gras|magret seche|viande des grisons|speck|pancetta|charcuterie/],
- ['viande',/poulet|volaille|viande|steak|b[oe]uf|\bporc\b|\bveau\b|agneau|dinde|escalope|\bcotes?\b|cotelette|\broti|hache|filet mignon|\bfilets?\b|canard|lapin|saucisses?|merguez|chipolata|brochette|bavette|entrecote|magret|cuisses?|aiguillette|blanquette|bourguignon|tournedos|jarret|echine|gigot|pintade|caille|onglet|paleron|joue|osso|tripes|abats|foie de/],
- ['fromage',/fromage|mozzarella|emmental|gruyere|comte|camembert|raclette|parmesan|feta|chevre|\bbrie\b|reblochon|roquefort|bleu d|cantal|tomme|mimolette|boursin|kiri|vache qui rit|saint[ -](nectaire|marcellin|moret|agur)|coulommiers|burrata|ricotta|mascarpone|halloumi|\brape\b|beaufort|morbier|munster|maroilles|abondance|ossau|cheddar|gouda|edam|babybel|tartiflette|fondue|pont[ -]l eveque|livarot|carre frais|st moret|fourme/],
- ['frais',/lait (frais|cru)|\boeufs?\b|beurre|\bcreme\b|creme (fraiche|liquide|entiere|epaisse)|margarine|pate fraiche/],
- ['fruits',/pomme|banane|orange|citron|clementine|mandarine|kiwi|fruit|legume|salade|laitue|tomate|carotte|courgette|poire|fraise|framboise|myrtille|raisin|oignon|\bail\b|echalote|patate|avocat|champignon|concombre|poireau|poivron|aubergine|brocoli|\bchoux?\b|chou-fleur|epinard|haricots? verts?|melon|pasteque|peche|nectarine|abricot|cerise|ananas|mangue|radis|persil|basilic|ciboulette|coriandre|menthe|courge|potiron|butternut|navet|betterave|endive|celeri|fenouil|mache|roquette|gingembre|prune|grenade|litchi|pamplemousse|figue|artichaut|asperge|petit pois frais|pousses|germes|herbes fraiches|\bmais doux\b/],
- ['conserves',/haricot/]];
+const colorOf=i=>{const l=lookOf(i);return l?l[2]:cols[i]||COULEURS[i%COULEURS.length]};
+const ic=i=>{const l=lookOf(i),em=l&&l[1];return '<span class="ic"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="'+colorOf(i)+'"/><text x="16" y="'+(em?22:21)+'" text-anchor="middle" font-size="'+(em?18:15)+'" font-weight="700" fill="#4a4a48" font-family="system-ui,sans-serif">'+(em||esc(String(names[i]||'?').trim().charAt(0).toUpperCase()))+'</text></svg></span>'};
 const nrm=t=>String(t).toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’']/g,' ');
-const guess=t=>{const n=nrm(t);for(const [id,re] of GUESS)if(re.test(n))return id;return 'autre'};
-const rayOf=x=>{const g=guess(x.t);if(g!=='autre')return g;const r=RAY_OLD[x.r]||x.r;return RAYONS.some(q=>q[0]===r)?r:'autre'};
 const KINDS={task:['🧹','Tâche'],rdv:['📅','RDV'],sport:['🏃','Activité'],vac:['🏖️','Vacances'],anniv:['🎂','Anniversaire']};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -377,9 +336,8 @@ function histDrop(){
 }
 async function addFromHist(h){
   justAdded.push(h.t);
-  const r=rayOf(h);
-  if(db){try{await db.collection('shopping').add({t:h.t,r,done:false,at:Date.now()})}catch(e){console.error(e)}}
-  else{shop.push({t:h.t,r,done:false,id:nid()});render()}
+  if(db){try{await db.collection('shopping').add({t:h.t,done:false,at:Date.now()})}catch(e){console.error(e)}}
+  else{shop.push({t:h.t,done:false,id:nid()});render()}
   if(mode==='shopadd')drawPanel();
 }
 /* ---------- lecture de photos sur l’appareil (OCR, sans service externe) ---------- */
@@ -492,8 +450,8 @@ async function addMany(text){
   const parts=String(text).split(/,|;|\.|\bet\b|\bpuis\b/i).map(s=>s.trim().replace(/^(?:du|de la|des|de l['’]|le|la|les|un|une)\s+/i,'')).filter(Boolean);
   for(const p of parts){
     const t=p.charAt(0).toUpperCase()+p.slice(1);justAdded.push(t);
-    if(db){try{await db.collection('shopping').add({t,r:guess(t),done:false,at:Date.now()})}catch(e){console.error(e)}}
-    else{shop.push({t,r:guess(t),done:false,id:nid()});render()}
+    if(db){try{await db.collection('shopping').add({t,done:false,at:Date.now()})}catch(e){console.error(e)}}
+    else{shop.push({t,done:false,id:nid()});render()}
   }
   if(mode==='shopadd')drawPanel();
 }
@@ -562,8 +520,8 @@ document.addEventListener('pointercancel',e=>swEnd(e,true));
 document.addEventListener('click',e=>{if(Date.now()-swBlock<400){e.stopImmediatePropagation();e.preventDefault()}},true);
 async function addShop(close){
   const i=$('#s-in'),t=i.value.trim();if(!t){if(close)closeSheet();return}i.value='';justAdded.push(t);if(!close&&mode==='shopadd')drawPanel();
-  if(db){try{await db.collection('shopping').add({t,r:guess(t),done:false,at:Date.now()})}catch(e){console.error(e)}}
-  else{shop.push({t,r:guess(t),done:false,id:nid()});render()}
+  if(db){try{await db.collection('shopping').add({t,done:false,at:Date.now()})}catch(e){console.error(e)}}
+  else{shop.push({t,done:false,id:nid()});render()}
   if(close){closeSheet();return}
   const n=$('#s-in');if(n)n.focus();
 }
@@ -630,19 +588,7 @@ function rowHTML(t,k){
    +(t.note?'<div class="m">📝 '+esc(t.note)+'</div>':'')+'</div></div>';
   return fixed?row:swWrap(row,d);
 }
-let cfgItems=[],cfgMsg='';
-async function remapMembers(map){
-  const fix=w=>(w||[]).map(x=>map[x]).filter(x=>x!=null);
-  const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
-  for(const t of tasks){
-    const o=t.who||[];if(!o.length)continue;const n=fix(o);if(same(o,n))continue;
-    if(db){try{await db.doc('tasks/'+t.id).update({who:n})}catch(e){console.error(e)}}else t.who=n;
-  }
-  for(const x of todos){
-    const o=x.who||[];if(!o.length)continue;const n=fix(o);if(same(o,n))continue;
-    if(db){try{await db.doc('todos/'+x.id).update({who:n})}catch(e){console.error(e)}}else x.who=n;
-  }
-}
+let cfgBd=[],cfgMsg='';
 let pickedDay=null,todoWho=null;
 const todoKey=x=>x.ord!=null?x.ord:(x.at||0);
 async function todoReorder(ids){
@@ -692,57 +638,6 @@ const todoAv=()=>'<div class="avrow"><button class="av'+(todoWho===null?' on':''
 const avRow=()=>'<div class="avrow"><button class="av'+(who===null?' on':'')+'" data-who="all"><span class="avall">👪</span><span>Tous</span></button>'+names.map((n,i)=>'<button class="av'+(who!==null&&who.includes(i)?' on':(who!==null?' dim':''))+'" data-who="'+i+'">'+ic(i)+'<span>'+esc(n)+'</span></button>').join('')+'</div>';
 const dayTitle=k=>{const df=Math.round((new Date(k+'T12:00')-new Date(today+'T12:00'))/864e5);return df===0?'Aujourd’hui':df===1?'Demain':new Date(k+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})};
 function upcomingDays(n){const out=[];for(let i=0;i<n;i++){const d=new Date(today+'T12:00');d.setDate(d.getDate()+i);const k=key(d);if(forDay(k).some(t=>t.kind!=='vac'))out.push(k)}return out}
-const QUOTES=[
-'Ceux qui vivent, ce sont ceux qui luttent.@@Victor Hugo',
-'Les mots qui ont un son noble contiennent toujours de belles images.@@Marcel Pagnol',
-'L’important dans la vie, ce n’est point le triomphe, mais le combat ; l’essentiel ce n’est pas d’avoir vaincu, mais de s’être bien battu.@@Pierre de Coubertin',
-'Souvenez-vous que dans les champs de l’observation le hasard ne favorise que les esprits préparés.@@Louis Pasteur',
-'Il vaut mieux hasarder de sauver un coupable plutôt que de condamner un innocent.@@Voltaire',
-'La bêtise n’est pas mon fort.@@Paul Valéry',
-'Trouver n’est rien. Le difficile est de s’ajouter ce qu’on trouve.@@Paul Valéry',
-'Mieux vaut une conscience tranquille qu’une destinée prospère. J’aime mieux un bon sommeil qu’un bon lit.@@Victor Hugo',
-'Les maîtres d’écoles sont des jardiniers en intelligences humaines.@@Victor Hugo',
-'Désobéir, c’est chercher.@@Victor Hugo',
-'C’est à l’évolution de l’âme qu’il faut consacrer toute notre intelligence et toutes nos autres facultés.@@Gandhi',
-'Ce n’est pas assez d’avoir l’esprit bon, mais le principal est de l’appliquer bien.@@René Descartes'
-];
-const QUOTES_EN=[
-'Develop enough courage so that you can stand up for yourself and then stand up for somebody else.@@Maya Angelou',
-'Without courage we cannot practice any other virtue with consistency.@@Maya Angelou',
-'If you see what is right and fail to act on it, you lack courage.@@Confucius',
-'One can never consent to creep when one feels an impulse to soar.@@Helen Keller',
-'Although the world is full of suffering, it is full also of the overcoming of it.@@Helen Keller',
-'We shall never surrender.@@Winston Churchill',
-'The more he does for others, the happier he is. The more he gives to others, the wealthier he is.@@Laozi',
-'I am grateful for what I am & have. My thanksgiving is perpetual.@@Henry David Thoreau',
-'All we are saying is give peace a chance.@@John Lennon',
-'We used to dream about this stuff. Now we get to build it. It’s pretty great.@@Steve Jobs',
-'If I can stop one heart from breaking I shall not live in vain.@@Emily Dickinson',
-'Two roads diverged in a wood, and I took the one less traveled by. And that has made all the difference.@@Robert Frost',
-'Do what you feel in your heart to be right — for you’ll be criticized anyway.@@Eleanor Roosevelt',
-'To the poet, to the philosopher, to the saint, all things are friendly and sacred, all events profitable, all days holy, all men divine.@@Ralph Waldo Emerson',
-'You only have to let the soft animal of your body love what it loves.@@Mary Oliver',
-'The fault, dear Brutus, is not in our stars, but in ourselves, that we are underlings.@@William Shakespeare',
-'From there to here, from here to there, funny things are everywhere.@@Dr. Seuss',
-'I still believe, in spite of everything, that people are truly good at heart.@@Anne Frank',
-'Always do right. This will gratify some people, and astonish the rest.@@Mark Twain',
-'If you tell the truth you don’t have to remember anything.@@Mark Twain',
-'We are all in the gutter, but some of us are looking at the stars.@@Oscar Wilde',
-'The universe is change; our life is what our thoughts make it.@@Marcus Aurelius',
-'If you judge people, you have no time to love them.@@Mother Teresa',
-'If you want others to be happy, practice compassion. If you want to be happy, practice compassion.@@Dalai Lama',
-'Divine love elevates and sanctifies everything; without love, the world is worthless and incomplete.@@Rumi',
-'The lion who breaks the enemy’s ranks is a minor hero compared to the lion who overcomes himself.@@Rumi',
-'Everything comes to him who hustles while he waits.@@Thomas Edison',
-'Many of life’s failures are people who did not realize how close they were to success when they gave up.@@Thomas Edison'
-];
-const ALLQ=[];const nQ=Math.max(QUOTES.length,QUOTES_EN.length);
-for(let i=0;i<nQ;i++){if(QUOTES[i])ALLQ.push(QUOTES[i]);if(QUOTES_EN[i])ALLQ.push(QUOTES_EN[i]);}
-let quoteLang='both',cfgQuoteLang='both';
-try{const v=localStorage.getItem('mifaQuoteLang');if(['both','fr','en'].includes(v))quoteLang=v}catch(e){}
-cfgQuoteLang=quoteLang;
-const quoteOf=k=>{const P=quoteLang==='fr'?QUOTES:quoteLang==='en'?QUOTES_EN:ALLQ;return P[((Math.floor(new Date(k+'T12:00')/864e5)%P.length)+P.length)%P.length]};
-const quoteHTML=k=>{const [q,a]=quoteOf(k).split('@@');return '<span class="qt">'+esc(q)+'</span><span class="qa">'+esc(a)+'</span>'};
 const greetNow=()=>{const h=new Date().getHours();return h>=5&&h<12?'Bonne matinée':h>=12&&h<18?'Bon après-midi':'Bonsoir'};
 const DAYTINT=['255,154,107','224,86,143','31,138,135','96,165,250','167,139,250','245,185,66'];
 const dayTint=()=>DAYTINT[Math.floor(new Date(today+'T12:00')/864e5)%DAYTINT.length];
@@ -766,9 +661,6 @@ function cellHTML(k,d){
 let surfOn=true,cfgSurf=true;
 try{surfOn=localStorage.getItem('mifaSurf')!=='0'}catch(e){}
 cfgSurf=surfOn;
-let quotesOn=true,cfgQuotes=true;
-try{quotesOn=localStorage.getItem('mifaQuotes')!=='0'}catch(e){}
-cfgQuotes=quotesOn;
 const safe=f=>{try{f()}catch(e){console.error(e)}};
 let wxErr='';
 function render(){
@@ -780,12 +672,12 @@ function render(){
   const now=new Date();
   $('#date').textContent=now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   const onHome=tab==='home';$('#date').style.display=onHome?'':'none';$('#sub').style.display=onHome?'':'none';
-  $('#sub').innerHTML=(tab==='home'?'<div class="quote"><b class="greet" style="color:'+greetColor()+'">'+greetIco()+' '+esc(greetNow())+'</b>'+(quotesOn?quoteHTML(today):'')+'</div>':'')+(tab==='home'?'<button id="cfg" class="gear" aria-label="Paramètres">⚙️</button>':'');
+  $('#sub').innerHTML=(tab==='home'?'<div class="quote"><b class="greet" style="color:'+greetColor()+'">'+greetIco()+' '+esc(greetNow())+'</b>'+'</div>':'')+(tab==='home'?'<button id="cfg" class="gear" aria-label="Paramètres">⚙️</button>':'');
   const allToday=forDay(today),todays=allToday.filter(t=>t.kind!=='vac'&&t.kind!=='ferie'&&!t.virt),holi=allToday.filter(t=>t.kind==='ferie'||t.virt);
   const left=todays.filter(t=>!(t.done||{})[today]).length;
   let b='';
   if(tab==='home'&&names.length){const lb=localStorage.getItem('mifaLastBackup')||'';const gap=lb?Math.floor((new Date(today+'T12:00')-new Date(lb+'T12:00'))/864e5):999;if(gap>=7)b+='<div class="banner">💾 Pensez à sauvegarder vos données'+(lb?' (dernière sauvegarde le '+esc(fs(lb))+')':' (aucune sauvegarde pour l’instant)')+' : ⚙️ puis « Sauvegarder mes données ».</div>'}
-  if(!db){if(saveErr)b+='<div class="banner" style="color:#d33">'+esc(saveErr)+'</div>'}
+  if(!db){if(syncOff)b+='<div class="banner" style="color:#d33">Synchronisation indisponible : vos données sont en sécurité en ligne. Vérifiez internet puis rouvrez Mifa avant d’ajouter quoi que ce soit.</div>';if(saveErr)b+='<div class="banner" style="color:#d33">'+esc(saveErr)+'</div>'}
   if(tab==='home'&&'Notification' in window&&Notification.permission==='default') b+='<button id="notif" class="link" style="margin:0 0 8px">🔔 Activer les rappels du matin</button>';
   $('#brief').innerHTML=(tab==='shop'||tab==='todo')?'':b;
   renderHist();
@@ -837,10 +729,9 @@ function render(){
      +(dn.length?'<button class="link" id="td-clear">Retirer les tâches terminées</button>':'');
   } else if(tab==='shop'){
     const tot=shop.length,got=shop.filter(s=>s.done).length;
-    const TINT={fruits:'120,200,110',boulang:'245,190,90',viande:'240,120,120',poisson:'110,180,230',charcut:'235,140,160',traiteur:'240,160,110',fromage:'250,210,90',frais:'250,230,140',yaourts:'150,200,240',pates:'225,185,120',conserves:'200,160,110',sauces:'190,170,90',monde:'235,130,90',apero:'230,170,80',petitdej:'190,140,100',biscuits:'230,150,90',patisserie:'240,170,200',eaux:'90,200,215',alcool:'180,90,130',hygiene:'230,140,210',maison:'170,130,230',bebe:'150,200,240',animaux:'180,150,120',surgeles:'120,200,240',autre:'160,160,160'};
     h='<div class="shh"><b style="font-size:1.45rem">🛒 Ma liste</b><span>'+(tot?got+' / '+tot+' dans le panier':'Rien à acheter')+'</span></div>'+(tot?'<div class="bar2"><i style="width:'+(100*got/tot)+'%"></i></div>':'')
      +histDrop()
-     +RAYONS.map(r=>{const g=shop.filter(s=>rayOf(s)===r[0]).sort((a,b)=>(!!a.done)-(!!b.done));return g.length?'<div class="rc" style="background:rgba('+TINT[r[0]]+',.2);border-color:rgba('+TINT[r[0]]+',.5)"><div class="rh"><span>'+r[1]+' '+esc(r[2])+'</span><small>'+g.length+'</small></div><div class="chips2">'+g.map(s=>'<button class="pill'+(s.done?' got':'')+'" data-sck="'+s.id+'">'+esc(s.t)+'</button>').join('')+'</div></div>':''}).join('')
+     +(tot?'<div class="chips2">'+shop.slice().sort((a,b)=>(!!a.done)-(!!b.done)||(a.at||0)-(b.at||0)).map(s=>'<button class="pill'+(s.done?' got':'')+'" data-sck="'+s.id+'">'+esc(s.t)+'</button>').join('')+'</div>':'')
      +(!tot?'<div class="empty">Liste vide 🧺<br>Touchez le bouton + pour ajouter des articles.</div>':'')
      +(tot?'<div class="m" style="text-align:center;margin:10px 0">Astuce : appui long sur un article pour le supprimer</div>':'')
      +(got?'<button class="link" id="s-clear">Retirer les articles cochés</button>':'');
@@ -855,7 +746,7 @@ function render(){
 /* ---------- formulaires ---------- */
 let pinErr='',pinTyped='',unlocked=false;
 const getPin=()=>{try{return localStorage.getItem('mifaPin')||''}catch(e){return ''}};
-function openCfg(){unlocked=true;pinErr='';pinTyped='';cfgItems=names.map((n,i)=>({name:n,orig:i,col:colorOf(i),bday:bdays[i]||''}));cfgMsg='';cfgZone=zone;cfgQuoteLang=quoteLang;cfgSurf=surfOn;cfgQuotes=quotesOn;mode='cfg';drawPanel()}
+function openCfg(){unlocked=true;pinErr='';pinTyped='';cfgBd=names.map((n,i)=>bdays[i]||'');cfgMsg='';cfgSurf=surfOn;mode='cfg';drawPanel()}
 function openSheet(m){
   mode=m;$('#sheet').classList.add('open');drawPanel();
   if(mode!=='cfg') setTimeout(()=>{const i=$('#f-t')||$('#s-in')||$('#t-in')||$('#pin-in')||$('#pin-new');i&&i.focus()},50);
@@ -867,28 +758,21 @@ function drawPanel(){
   if(['ev','shopadd','todoadd','todoedit','imgres','imgwait','detail','delitem'].includes(mode)&&pn.innerHTML)pn.insertAdjacentHTML('afterbegin','<button class="sback" id="sback">‹ Retour</button>');
 }
 function drawPanel0(){
-  if(mode==='cfg'||mode==='setup'){
-    const su=mode==='setup';
-    $('#panel').innerHTML=(su
-       ?'<h2>👋 Bienvenue dans Mifa</h2><div class="m" style="margin-bottom:8px">Indiquez les prénoms des personnes de votre famille, sans limite. Pour chacun : prénom, couleur et date de naissance (anniversaire automatique). Vous pourrez tout modifier dans ⚙️.</div>'
-       :'<h2>⚙️ Paramètres de l’application</h2><div class="m" style="margin-bottom:8px">Renommez, ajoutez ou retirez les personnes. Les tâches et événements suivent la personne.</div>')
-     +cfgItems.map((x,i)=>'<div class="cfgrow">'+avatar(x.col,x.name)+'<input type="text" data-cfg="'+i+'" value="'+esc(x.name)+'" placeholder="Prénom" autocomplete="off"><button class="more" data-cfgdel="'+i+'" aria-label="Retirer">✕</button></div><div class="swrow">'+PASTEL.map(p=>'<button class="sw'+(x.col===p[0]?' on':'')+'" data-cfgcol="'+i+'" data-colv="'+p[0]+'" style="background:'+p[0]+'" aria-label="'+p[1]+'"></button>').join('')+'</div><div class="bdrow"><span>🎂 Anniversaire</span><input type="date" data-cfgbd="'+i+'" value="'+esc(x.bday||'')+'"></div>').join('')
-     +'<button class="link" id="cfg-add">+ Ajouter une personne</button>'
+  if(mode==='cfg'){
+    $('#panel').innerHTML='<h2>⚙️ Paramètres de l’application</h2>'
+     +(names.length?'<label>🎂 Anniversaires</label>':'')
+     +names.map((n,i)=>'<div class="cfgrow">'+ic(i)+'<b>'+esc(n)+'</b><input type="date" data-cfgbd="'+i+'" value="'+esc(cfgBd[i]||'')+'" aria-label="Anniversaire de '+esc(n)+'"></div>').join('')
      +'<div class="surfbox"><label class="chk" style="margin:4px 0 2px"><input type="checkbox" id="cfg-surf"'+(cfgSurf?' checked':'')+'> 🏄 Afficher l’onglet surf sur l’accueil</label><div class="m">Vagues, houle et vent sous la météo.</div></div>'
-     +'<div class="surfbox"><label class="chk" style="margin:4px 0 2px"><input type="checkbox" id="cfg-quotes"'+(cfgQuotes?' checked':'')+'> 💬 Afficher les citations sur l’accueil</label><div class="m">La citation du jour et son auteur, sous la date.</div></div>'
-     +(su?'':'<label>Langue des citations (accueil)</label><div class="seg">'+[['both','FR + EN'],['fr','Français'],['en','English']].map(([k,l])=>'<button class="'+(cfgQuoteLang===k?'on':'')+'" data-qlang="'+k+'">'+l+'</button>').join('')+'</div>')
-     +'<label>Zone scolaire (vacances)</label><div class="seg">'+[['A','Zone A'],['B','Zone B'],['C','Zone C']].map(([k,l])=>'<button class="'+(cfgZone===k?'on':'')+'" data-zone="'+k+'">'+l+'</button>').join('')+'</div>'
-     +'<div class="m" style="margin-top:6px">Calendrier officiel 2026-2027. Les vacances 2027-2028 seront ajoutées à leur publication. 🎉 Les jours fériés sont automatiques.</div>'
-     +(su?'':'<label>Lieu de la météo et du surf</label><button class="chip" id="cfg-place" style="width:100%;text-align:left">📍 '+esc(curPlace().name)+'</button>'
+     +'<label>Lieu de la météo et du surf</label><button class="chip" id="cfg-place" style="width:100%;text-align:left">📍 '+esc(curPlace().name)+'</button>'
        +famBlock()+'<label>Sauvegarde</label><div class="chips"><button class="chip" id="bk-save">💾 Sauvegarder mes données</button><span class="chip" style="position:relative;overflow:hidden;cursor:pointer">📥 Restaurer une sauvegarde<input type="file" accept="application/json,.json" id="bk-in" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0"></span></div>'
-       +'<label>Agenda</label><div class="chips"><span class="chip" style="position:relative;overflow:hidden;cursor:pointer">📅 Importer un calendrier (.ics)<input type="file" id="ics-in" aria-label="Importer un calendrier" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0"></span></div>')
+       +'<label>Agenda</label><div class="chips"><span class="chip" style="position:relative;overflow:hidden;cursor:pointer">📅 Importer un calendrier (.ics)<input type="file" id="ics-in" aria-label="Importer un calendrier" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0"></span></div>'
      +(cfgMsg?'<div class="m" style="margin-top:8px">'+esc(cfgMsg)+'</div>':'')
-     +(su?'<label>Code de verrouillage (4 chiffres)</label><input type="password" inputmode="numeric" maxlength="4" class="pinin" id="setup-pin" placeholder="••••" autocomplete="off" value="'+esc(pinTyped)+'"><div class="m">Demandé à chaque ouverture des paramètres.</div>':'<div class="chips" style="margin-top:10px"><button class="chip" id="cfg-lock">🔒 Verrouiller</button><button class="chip" id="cfg-pinchg">🔑 Changer le code</button></div>')
-     +'<button class="go" id="cfg-ok">'+(su?'Commencer':'Enregistrer')+'</button>';
+     +'<div class="chips" style="margin-top:10px"><button class="chip" id="cfg-lock">🔒 Verrouiller</button><button class="chip" id="cfg-pinchg">🔑 Changer le code</button></div>'
+     +'<button class="go" id="cfg-ok">Enregistrer</button>';
     return;
   }
   if(mode==='pinin'){
-    $('#panel').innerHTML='<h2>🔒 Paramètres verrouillés</h2><div class="m" style="margin-bottom:10px">Saisissez le code à 4 chiffres pour modifier la famille.</div>'
+    $('#panel').innerHTML='<h2>🔒 Paramètres verrouillés</h2><div class="m" style="margin-bottom:10px">Saisissez le code à 4 chiffres pour ouvrir les paramètres.</div>'
      +'<input type="password" inputmode="numeric" maxlength="4" class="pinin" id="pin-in" placeholder="••••" autocomplete="off">'
      +(pinErr?'<div class="m" style="color:#d33;margin-bottom:6px">'+esc(pinErr)+'</div>':'')
      +'<button class="go" id="pin-ok">Déverrouiller</button>';
@@ -1059,28 +943,17 @@ document.addEventListener('click',async e=>{
   if(el.id==='pin-ok'){if((($('#pin-in')||{}).value||'')===getPin()){openCfg()}else{pinErr='Code incorrect.';drawPanel()}return}
   if(el.id==='pin-save'){const v=(($('#pin-new')||{}).value||'').trim();if(!/^\d{4}$/.test(v)){pinErr='Le code doit comporter 4 chiffres.';drawPanel();return}try{localStorage.setItem('mifaPin',v)}catch(e){}openCfg();return}
   if(el.id==='pin-cancel'){if(unlocked){pinErr='';mode='cfg';drawPanel()}else closeSheet();return}
-  if(el.id==='fam-share'){MifaFamily.share();return}
-  if(el.id==='fam-leave'){MifaFamily.leave();return}
+  if(el.id==='fam-connect'){MifaFamily.connect();return}
   if(el.id==='cfg-lock'){closeSheet();return}
   if(el.id==='cfg-pinchg'){pinErr='';mode='pinnew';drawPanel();return}
-  if(el.id==='cfg-add'){cfgItems.push({name:'',orig:-1,col:nextCol(cfgItems.map(x=>x.col))});drawPanel();setTimeout(()=>{const xs=document.querySelectorAll('[data-cfg]');const l=xs[xs.length-1];if(l)l.focus()},30);return}
-  if(d.cfgcol!==undefined){if(cfgItems[+d.cfgcol])cfgItems[+d.cfgcol].col=d.colv;drawPanel();return}
-  if(d.cfgdel!==undefined){cfgItems.splice(+d.cfgdel,1);drawPanel();return}
   if(el.id==='cfg-ok'){
-    const items=cfgItems.map(x=>({name:String(x.name||'').trim(),orig:x.orig,col:x.col,bday:x.bday||''})).filter(x=>x.name);
-    if(!items.length){cfgMsg='Il faut au moins une personne.';drawPanel();return}
-    if(mode==='setup'&&!/^\d{4}$/.test(pinTyped.trim())){cfgMsg='Choisissez un code à 4 chiffres pour verrouiller les paramètres.';drawPanel();return}
-    if(mode==='setup'){try{localStorage.setItem('mifaPin',pinTyped.trim())}catch(e){}}
-    const map={};items.forEach((x,pos)=>{if(x.orig>=0)map[x.orig]=pos});
-    await remapMembers(map);
-    if(who!==null){const a=who.map(x=>map[x]).filter(x=>x!=null);who=a.length?a:null}
-    if(todoWho!==null){const a=todoWho.map(x=>map[x]).filter(x=>x!=null);todoWho=a.length?a:null}
-    names=items.map(x=>x.name);cols=items.map((x,pos)=>x.col||PASTEL[pos%PASTEL.length][0]);bdays=items.map(x=>x.bday||'');zone=cfgZone;
     surfOn=cfgSurf;try{localStorage.setItem('mifaSurf',surfOn?'1':'0')}catch(e){}
-    quotesOn=cfgQuotes;try{localStorage.setItem('mifaQuotes',quotesOn?'1':'0')}catch(e){}
-    if(mode!=='setup'){quoteLang=cfgQuoteLang;try{localStorage.setItem('mifaQuoteLang',quoteLang)}catch(e){}}
-    if(db){try{await db.doc('config/family').set({names,cols,bdays,zone:cfgZone,surf:surfOn})}catch(x){console.error(x)}}
-    const su=(mode==='setup');closeSheet();render();if(su)setTimeout(startPlaceCheck,200);return;
+    if(names.length){
+      bdays=names.map((n,i)=>cfgBd[i]||'');
+      // update : ne touche ni aux prénoms ni aux autres champs déjà en ligne
+      if(db){try{await db.doc('config/family').update({bdays,surf:surfOn})}catch(x){console.error(x)}}
+    }
+    closeSheet();render();return;
   }
   if(el.id==='d-edit'){const t=tasks.find(x=>x.id===detailId);if(!t)return;form={t:t.t,kind:t.kind||'task',who:[...(t.who||[])],rep:t.rep||'once',days:[...(t.days||[])],date:t.date,time:t.time||'',end:t.end||'',place:t.place||'',note:t.note||'',until:t.until||'',dateEnd:t.dateEnd||''};editId=t.id;fromPick=false;openSheet('ev');return}
   if(el.id==='d-del'){if(!dstep){dstep=1;drawPanel()}else{const id=detailId;closeSheet();await remove(id)}return}
@@ -1099,8 +972,6 @@ document.addEventListener('click',async e=>{
   if(el.id==='img-manual'){resetForm();editId=null;justAdded=[];form.kind='rdv';fromPick=false;mode='ev';drawPanel();return}
   if(el.id==='s-done'){closeSheet();return}
   if(d.rep){form.rep=d.rep;if((d.rep==='weekly'||d.rep==='biweekly')&&!form.days.length)form.days=[new Date((form.date||today)+'T12:00').getDay()];if(d.rep==='once')form.until='';drawPanel();return}
-  if(d.qlang){cfgQuoteLang=d.qlang;drawPanel();return}
-  if(d.zone){cfgZone=d.zone;drawPanel();return}
   if(el.id==='bk-save'){exportBackup();return}
   if(el.id==='cfg-place'){mode='place';plQ='';plRes=[];plMsg='';drawPanel();return}
   if(el.id==='pl-search'){
@@ -1142,16 +1013,14 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('input',e=>{
   if(e.target.id==='hd-q'){hdQ=e.target.value;hdFilter();return}
-  if(['setup-pin','pin-in','pin-new'].includes(e.target.id)){e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);pinTyped=e.target.value;return}
-  if(e.target.dataset&&e.target.dataset.cfgbd!==undefined){const k=+e.target.dataset.cfgbd;if(cfgItems[k])cfgItems[k].bday=e.target.value;return}
-  if(e.target.dataset&&e.target.dataset.cfg!==undefined){const k=+e.target.dataset.cfg;if(cfgItems[k])cfgItems[k].name=e.target.value;return}
+  if(['pin-in','pin-new'].includes(e.target.id)){e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);pinTyped=e.target.value;return}
+  if(e.target.dataset&&e.target.dataset.cfgbd!==undefined){cfgBd[+e.target.dataset.cfgbd]=e.target.value;return}
   const m={'f-t':'t','f-d':'date','f-h':'time','f-e':'end','f-p':'place','f-n':'note','f-u':'until','f-de':'dateEnd','t-in':'t'}[e.target.id];
   if(m){form[m]=e.target.value;updPreview();const c=$('#ev-ok');if(c)c.disabled=!(form.t.trim()&&((form.rep!=='weekly'&&form.rep!=='biweekly')||form.days.length))}
 });
 
 document.addEventListener('change',e=>{
   if(e.target.id==='cfg-surf'){cfgSurf=e.target.checked;return}
-  if(e.target.id==='cfg-quotes'){cfgQuotes=e.target.checked;return}
   if(e.target.id==='f-rep'){
     form.rep=e.target.value;
     if(['weekly','biweekly'].includes(form.rep)&&!form.days.length)form.days=[new Date((form.date||today)+'T12:00').getDay()];
@@ -1183,7 +1052,7 @@ async function setPlace(p){
   placeCfg={name:p.name,lat:p.lat,lon:p.lon};placeAsked=true;
   try{localStorage.setItem('mifaPlace',JSON.stringify(placeCfg))}catch(e){}
   if(db){try{await db.doc('config/place').set(placeCfg)}catch(e){console.error(e)}}
-  closeSheet();render();refreshWeather();if(!names.length)setTimeout(openSetup,200);
+  closeSheet();render();refreshWeather();
 }
 
 const WMO=[[[0],'☀️','Ciel dégagé'],[[1,2],'⛅','Éclaircies'],[[3],'☁️','Couvert'],[[45,48],'🌫️','Brouillard'],[[51,53,55,56,57],'🌦️','Bruine'],[[61,63,65,66,67,80,81,82],'🌧️','Pluie'],[[71,73,75,77,85,86],'🌨️','Neige'],[[95,96,99],'⛈️','Orage']];
@@ -1220,34 +1089,16 @@ async function refreshWeather(){
 }
 
 /* ---------- jours fériés et vacances scolaires (automatiques) ---------- */
-// Zone scolaire de la famille (A, B ou C), enregistrée avec les prénoms.
-let zone='B', cfgZone='B';
-// Périodes de vacances par zone : t = nom, date = samedi de fin des cours, dateEnd = dimanche avant la reprise.
+// Périodes de vacances de la zone B (académie de Nantes) : t = nom, date = samedi de fin des cours, dateEnd = dimanche avant la reprise.
 // Source : calendrier officiel 2026-2027 (MEN, juin 2026). Fin d’été 2027 estimée : rentrée 2027 non publiée.
-const SCHOOL={
- A:[
-  {t:'Vacances de la Toussaint',date:'2026-10-17',dateEnd:'2026-11-01'},
-  {t:'Vacances de Noël',date:'2026-12-19',dateEnd:'2027-01-03'},
-  {t:'Vacances d’hiver',date:'2027-02-13',dateEnd:'2027-02-28'},
-  {t:'Vacances de printemps',date:'2027-04-10',dateEnd:'2027-04-25'},
-  {t:'Vacances d’été',date:'2027-07-03',dateEnd:'2027-08-31'}
- ],
- B:[
+const SCHOOL=[
   {t:'Vacances de la Toussaint',date:'2026-10-17',dateEnd:'2026-11-01'},
   {t:'Vacances de Noël',date:'2026-12-19',dateEnd:'2027-01-03'},
   {t:'Vacances d’hiver',date:'2027-02-20',dateEnd:'2027-03-07'},
   {t:'Vacances de printemps',date:'2027-04-17',dateEnd:'2027-05-02'},
   {t:'Vacances d’été',date:'2027-07-03',dateEnd:'2027-08-31'}
- ],
- C:[
-  {t:'Vacances de la Toussaint',date:'2026-10-17',dateEnd:'2026-11-01'},
-  {t:'Vacances de Noël',date:'2026-12-19',dateEnd:'2027-01-03'},
-  {t:'Vacances d’hiver',date:'2027-02-06',dateEnd:'2027-02-21'},
-  {t:'Vacances de printemps',date:'2027-04-03',dateEnd:'2027-04-18'},
-  {t:'Vacances d’été',date:'2027-07-03',dateEnd:'2027-08-31'}
- ]
-};
-const schoolPeriods=()=>SCHOOL[zone]||[];
+];
+const schoolPeriods=()=>SCHOOL;
 // Pâques (algorithme de Meeus/Jones/Butcher) puis jours fériés de France métropolitaine
 function easter(y){
   const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
@@ -1289,7 +1140,7 @@ const nid=()=>'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function doPersist(){
   if(db)return;
   try{
-    localStorage.setItem(LS_DATA,JSON.stringify({v:29,names,cols,bdays,zone,tasks,shop,todos,hist}));
+    localStorage.setItem(LS_DATA,JSON.stringify({v:29,names,cols,bdays,zone:'B',tasks,shop,todos,hist}));
     if(placeCfg)localStorage.setItem('mifaPlace',JSON.stringify(placeCfg));
     saveErr='';
   }catch(e){saveErr='Mémoire du téléphone pleine : faites une sauvegarde dans ⚙️.'}
@@ -1303,23 +1154,20 @@ function loadLocal(){
     if(Array.isArray(d.names))names=d.names;
     if(Array.isArray(d.cols))cols=d.cols;
     if(Array.isArray(d.bdays))bdays=d.bdays;
-    if(d.zone)zone=d.zone;
-    cfgZone=zone;
     if(Array.isArray(d.tasks))tasks=d.tasks;
     if(Array.isArray(d.shop))shop=d.shop;
     if(Array.isArray(d.todos))todos=d.todos;
     if(Array.isArray(d.hist))hist=d.hist;
   }catch(e){console.error(e)}
 }
-function openSetup(){
-  if(names.length||$('#sheet').classList.contains('open'))return;
-  cfgItems=[{name:'',orig:-1,col:PASTEL[0][0]}];cfgMsg='';cfgZone=zone;cfgSurf=true;cfgQuotes=true;openSheet('setup');
+let syncOff=false;
+function startLocal(){
+  if(window.MifaFamily&&MifaFamily.linked()){syncOff=true;render();return}
+  if(!placeCfg)askPlace();
 }
-function startLocal(){if(!names.length)openSetup();else if(!placeCfg)askPlace()}
-function startPlaceCheck(){if(!placeCfg&&names.length&&!$('#sheet').classList.contains('open'))askPlace()}
 function exportBackup(){
   try{localStorage.setItem('mifaLastBackup',today)}catch(e){}
-  const data={app:'Mifa',v:29,date:new Date().toISOString(),names,cols,bdays,surfOn,zone,placeCfg,tasks,shop,todos,hist};
+  const data={app:'Mifa',v:29,date:new Date().toISOString(),names,cols,bdays,surfOn,zone:'B',placeCfg,tasks,shop,todos,hist};
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
   a.download='mifa-sauvegarde-'+today+'.json';
@@ -1351,7 +1199,7 @@ async function restoreOnline(d){
     return n;
   };
   const n=[take('tasks',d.tasks,tasks,true),take('todos',d.todos,todos,true),take('shopping',d.shop,shop,false),take('shophist',d.hist,hist,false)];
-  if(!names.length&&old.length)list.push(['config/family',{names:old,cols:d.cols||[],bdays:d.bdays||[],zone:d.zone||zone,surf:d.surfOn!==false}]);
+  if(!names.length&&old.length)list.push(['config/family',{names:old,cols:d.cols||[],bdays:d.bdays||[],zone:d.zone||'B',surf:d.surfOn!==false}]);
   if(!list.length){say('Rien à restaurer : tout le contenu de cette sauvegarde est déjà en ligne.');return}
   if(!confirm('Ajouter ce qui manque : '+bkCount(...n)+' ?\n\nRien ne sera écrasé ni supprimé, mais ce que vous aviez supprimé depuis cette sauvegarde reviendra.'+(lost.size?'\n\nAbsent de la famille actuelle : '+[...lost].join(', ')+'. Ses éléments seront attribués aux autres personnes concernées ou à toute la famille.':'')))return;
   restoring=true;say('Restauration en cours, gardez Mifa ouverte…');
@@ -1372,8 +1220,6 @@ function importBackup(file){
       cols=Array.isArray(d.cols)?d.cols:[];
       bdays=Array.isArray(d.bdays)?d.bdays:[];
       if(typeof d.surfOn==='boolean'){surfOn=d.surfOn;try{localStorage.setItem('mifaSurf',surfOn?'1':'0')}catch(e){}}
-      if(d.zone)zone=d.zone;
-      cfgZone=zone;
       tasks=d.tasks;shop=d.shop||[];todos=d.todos||[];hist=d.hist||[];
       if(d.placeCfg&&d.placeCfg.lat!=null){placeCfg=d.placeCfg;try{localStorage.setItem('mifaPlace',JSON.stringify(placeCfg))}catch(e){}refreshWeather()}
       closeSheet();render();
@@ -1458,7 +1304,7 @@ render();
     db=c;
     const timer=setTimeout(render,10000);
     db.doc('config/weather').onSnapshot(s=>{wx=s.exists?s.data():null;render()},()=>{});
-    db.doc('config/family').onSnapshot(s=>{if(s.exists){const d=s.data();if(d.zone)zone=d.zone;if(d.names)names=d.names;if(Array.isArray(d.cols))cols=d.cols;if(Array.isArray(d.bdays))bdays=d.bdays;if(typeof d.surf==='boolean')surfOn=d.surf}render();if(!names.length)openSetup()},()=>{});
+    db.doc('config/family').onSnapshot(s=>{if(s.exists){const d=s.data();if(d.names)names=d.names;if(Array.isArray(d.cols))cols=d.cols;if(Array.isArray(d.bdays))bdays=d.bdays;if(typeof d.surf==='boolean')surfOn=d.surf}render()},()=>{});
     db.doc('config/place').onSnapshot(s=>{
       if(s.exists&&s.data().lat!=null){placeCfg=s.data()}
       else if(placeCfg){Promise.resolve(db.doc('config/place').set(placeCfg)).catch(()=>{})}
