@@ -237,14 +237,7 @@ select{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-
 .sfold i{font-style:normal}
 .mnav:has(.avm){font-size:1.02rem}.mnav:has(.avm) span:first-of-type{white-space:nowrap}.mnav:has(.avm) .navb{padding:0 7px}
 .avm{margin-left:auto;display:flex;gap:2px}.avm button{border:0;background:none;padding:4px 2px;cursor:pointer;transition:opacity .2s}.avm .dim{opacity:.3}.avm .ic{margin:0}.avm .ic svg{width:29px;height:29px}
-.pl{display:grid;grid-template-columns:40px minmax(0,1fr);gap:5px;margin-bottom:5px}
-.pg{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:5px}
-.pn{text-align:center;font-size:.75rem;overflow:hidden}.pn .ic{margin:0}.pn .ic svg{width:40px;height:40px}.pn small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.jour{grid-auto-flow:row dense;grid-auto-rows:minmax(52px,auto);min-height:52px;border-radius:10px;--c:var(--case);background:repeating-linear-gradient(90deg,var(--c) 0 calc((100% - 5px*(var(--n) - 1))/var(--n)),transparent 0 calc((100% - 5px*(var(--n) - 1))/var(--n) + 5px))}
-.pl.vac .jour{--c:var(--casev)}
-.pe{border-radius:10px;padding:6px;font-size:.8rem;font-weight:600;line-height:1.2;color:#1d1d1b;overflow-wrap:break-word;hyphens:auto;cursor:pointer;min-width:0}
-.pe b{font-size:.76rem;margin-right:2px}
-.pe.tous,.mt.tous{background:var(--card);color:var(--tx);border:1px solid var(--line)}
+.he.tous,.mt.tous{background:var(--card);color:var(--tx);border:1px solid var(--line)}
 .fini{opacity:.5;text-decoration:line-through}
 .pj{border:0;background:none;color:var(--tx);font:inherit;border-radius:10px;padding:5px 0;cursor:pointer;text-align:center;align-self:stretch;display:flex;flex-direction:column;align-items:center}
 .pj small{font-size:.74rem;color:var(--mut);line-height:1.2}.pj b{font-size:1.1rem;line-height:1.15}.pj span{font-size:.8rem;line-height:1.2}.pj .bac{margin:2px 1px 0}
@@ -260,6 +253,17 @@ select{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-
 .mj small{font-size:.65rem;color:var(--mut);padding-left:3px}
 .wt.surf{background:var(--surf);border-color:var(--surfl)}.wt.meteo{background:var(--met);border-color:var(--metl)}
 .wt.surf .m,.wt.meteo .m{color:var(--wtm)}.wt .lvl-good{color:var(--ok)}.wt .lvl-mid{color:var(--moy)}.wt .lvl-bad{color:var(--dur)}
+.hw{margin:0 -10px}.hr{display:grid;grid-template-columns:28px repeat(7,minmax(0,1fr));gap:2px}
+.hd1{margin-bottom:4px}.hd1 .pj{padding:4px 0;min-height:62px}
+.hj{margin-bottom:4px;align-items:start}.hj>span{font-size:.64rem;color:var(--mut);text-align:right;padding:3px 2px 0 0}.hj .he{margin-bottom:2px;max-height:44px}
+.hx{position:relative}.hx span{position:absolute;right:3px;transform:translateY(-50%);font-size:.66rem;color:var(--mut)}.hx span:first-child{transform:none}
+.hc{position:relative;border-radius:8px;background:repeating-linear-gradient(180deg,var(--line) 0 1px,transparent 1px 36px),var(--case)}
+.hc.vac{background:repeating-linear-gradient(180deg,var(--line) 0 1px,transparent 1px 36px),var(--casev)}
+.hc.td{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.he{border-radius:6px;padding:2px;font-size:.65rem;letter-spacing:-.01em;font-weight:600;line-height:1.15;color:#1d1d1b;overflow:hidden;overflow-wrap:anywhere;hyphens:auto;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.55)}
+.hc .he{position:absolute}.he b{display:block;font-size:.62rem;font-weight:700;opacity:.75}
+.hn{position:absolute;left:0;right:0;height:2px;background:#d33;border-radius:2px;pointer-events:none}.hn::before{content:"";position:absolute;left:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:#d33}
+.pdet{padding:0 10px 10px}
 </style>
 <link rel="manifest" href="manifest.webmanifest?v=30">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -691,22 +695,36 @@ const fondDe=w=>w.length===1?colorOf(w[0]):'linear-gradient(100deg,'+w.map(color
 const titre=(t,court)=>t.kind!=='anniv'||!t.virt?t.t:court?names[t.who[0]]:'Anniv.'+(t.t.match(/ · .*/)||[''])[0];
 const evDuJour=k=>forDay(k).filter(t=>t.kind!=='vac'&&t.kind!=='bac');
 const detailJour=k=>'<div class="day">'+dayTitle(k)+'</div>'+(forDay(k).filter(t=>t.kind!=='vac').map(t=>rowHTML(t,k)).join('')||'<div class="m">Rien de prévu</div>');
-/* Semaine : une ligne par jour, une colonne par personne */
-function weekHTML(days){
-  const O=ordre(),n=Math.max(1,O.length);
-  let h='<div class="pw" style="--n:'+n+'"><div class="pl ph"><span></span><div class="pg">'+O.map(i=>'<div class="pn">'+ic(i)+'<small>'+esc(names[i])+'</small></div>').join('')+'</div></div>';
-  for(const k of days){
-    const vl=forDay(k),bacs=vl.filter(t=>t.kind==='bac'),mk=markOf(vl.filter(t=>t.kind!=='anniv'),k);
-    let g='';
-    for(const t of evDuJour(k)){
-      const w=(t.who||[]).filter(i=>i>=0&&i<names.length),pos=w.map(i=>O.indexOf(i)).sort((a,b)=>a-b),fini=(t.done||{})[k];
-      // une vignette par groupe de colonnes voisines
-      const runs=[];if(!pos.length)runs.push([0,n-1]);else for(const p of pos){const l=runs[runs.length-1];if(l&&l[1]===p-1)l[1]=p;else runs.push([p,p])}
-      for(const [a,b] of runs)g+='<div class="pe'+(fini?' fini':'')+(w.length?'':' tous')+'"'+(t.virt||t.kind==='ferie'?'':' role="button" tabindex="0"')+' data-info="'+t.id+'" data-k="'+k+'" style="grid-column:'+(a+1)+'/'+(b+2)+(w.length?';background:'+fondDe(O.slice(a,b+1)):'')+'">'+(t.time?'<b>'+esc(t.time)+'</b> ':'')+(evIco(t)?evIco(t)+' ':'')+esc(titre(t))+'</div>';
-    }
-    h+='<div class="pl'+(vl.some(t=>t.kind==='vac')?' vac':'')+'"><button class="pj'+(k===today?' td':'')+(k===pickedDay?' sel':'')+'" data-day="'+k+'" aria-label="'+esc(dayTitle(k))+'"><small>'+DAYS[jourSem(k)]+'</small><b>'+(+k.slice(8))+'</b>'+(bacs.length||mk?'<span>'+bacs.map(t=>t.ico).join('')+mk+'</span>':'')+'</button><div class="pg jour">'+g+'</div></div>'
-      +(k===pickedDay?'<div class="pdet">'+detailJour(k)+'</div>':'');
+/* Semaine : jours en colonnes, heures en lignes */
+const HPX=36,minDe=h=>{const m=/^(\d{1,2}):(\d{2})/.exec(h||'');return m?+m[1]*60+ +m[2]:null};
+const surJournee=t=>minDe(t.time)===null||!!(t.dateEnd&&t.dateEnd>t.date);
+/* Chevauchements : presque simultanés = côte à côte ; commencé plus tard = posé par-dessus, en décalé.
+   Sans heure de fin, on compte une heure. */
+function placer(l){
+  const ev=l.map(t=>{const a=minDe(t.time),f=minDe(t.end);return {t,a,b:f===null?Math.min(1440,a+60):f<=a?1440:f}}).sort((x,y)=>x.a-y.a||y.b-x.b);
+  const bas=e=>Math.max(e.b,e.a+40),grps=[];
+  for(const e of ev){const g=grps[grps.length-1];if(g&&e.a-g[0].a<45&&g.some(x=>bas(x)>e.a))g.push(e);else grps.push([e])}
+  const vus=[];
+  for(const g of grps){
+    const L=Math.min(.6,Math.max(0,...vus.filter(x=>bas(x)>g[0].a).map(x=>x.L+.22))),w=(1-L)/g.length;
+    g.forEach((e,i)=>{e.L=L+i*w;e.w=w});vus.push(...g);
   }
+  return ev;
+}
+function weekHTML(days){
+  const O=ordre(),J=days.map(k=>{const vl=forDay(k),l=evDuJour(k);return {k,vl,jour:l.filter(surJournee),ev:placer(l.filter(t=>!surJournee(t)))}});
+  const tous=J.flatMap(j=>j.ev),h0=Math.min(7,...tous.map(e=>Math.floor(e.a/60))),h1=Math.max(22,...tous.map(e=>Math.ceil(e.b/60)));
+  const carte=(t,k,st,sup)=>{const w=O.filter(i=>(t.who||[]).includes(i)),fixe=t.virt||t.kind==='ferie';
+    return '<div class="he'+((t.done||{})[k]?' fini':'')+(w.length?'':' tous')+'"'+(fixe?'':' role="button" tabindex="0"')+' data-info="'+t.id+'" data-k="'+k+'" aria-label="'+esc((t.time?t.time+' ':'')+titre(t))+'" style="'+(w.length?'background:'+fondDe(w)+';':'')+st+'">'+(sup||'')+(evIco(t)?evIco(t)+' ':'')+esc(titre(t,1))+'</div>'};
+  let h='<div class="hw"><div class="hr hd1"><span></span>'+J.map(({k,vl})=>{const mk=markOf(vl.filter(t=>t.kind!=='anniv'),k);
+    return '<button class="pj'+(k===today?' td':'')+(k===pickedDay?' sel':'')+'" data-day="'+k+'" aria-label="'+esc(dayTitle(k))+'"><small>'+DAYS[jourSem(k)]+'</small><b>'+(+k.slice(8))+'</b><span>'+vl.filter(t=>t.kind==='bac').map(t=>t.ico).join('')+mk+'</span></button>'}).join('')+'</div>';
+  if(pickedDay)h+='<div class="pdet">'+detailJour(pickedDay)+'</div>';
+  if(J.some(j=>j.jour.length))h+='<div class="hr hj"><span>Jour</span>'+J.map(j=>'<div>'+j.jour.map(t=>carte(t,j.k,'')).join('')+'</div>').join('')+'</div>';
+  const now=new Date(),mn=now.getHours()*60+now.getMinutes(),y=m=>(m-h0*60)*HPX/60;
+  h+='<div class="hr hg" style="height:'+(h1-h0)*HPX+'px"><div class="hx">'+Array.from({length:h1-h0},(_,i)=>'<span style="top:'+i*HPX+'px">'+(h0+i)+'h</span>').join('')+'</div>'
+   +J.map(j=>'<div class="hc'+(j.vl.some(t=>t.kind==='vac')?' vac':'')+(j.k===today?' td':'')+'">'
+     +j.ev.map(e=>{const ht=Math.max(24,(e.b-e.a)*HPX/60-2);return carte(e.t,j.k,'top:'+(y(e.a)+1).toFixed(1)+'px;height:'+ht.toFixed(1)+'px;left:'+(e.L*100).toFixed(1)+'%;width:calc('+(e.w*100).toFixed(1)+'% - 1px)'+(e.w<.55?';writing-mode:vertical-rl;white-space:nowrap':''),ht>=50&&e.w>=.55?'<b>'+esc(e.t.time)+'</b>':'')}).join('')
+     +(j.k===today&&mn>=h0*60&&mn<=h1*60?'<i class="hn" style="top:'+y(mn).toFixed(1)+'px"></i>':'')+'</div>').join('')+'</div>';
   return h+'</div>';
 }
 /* Mois : les titres dans les cases */
@@ -725,7 +743,7 @@ let wxErr='';
 function render(){
   if(dg){dgPend=true;return}
   if(tab!=='month')pickedDay=null;
-  if(tab==='home'||(tab==='month'&&calView==='week'))who=null;
+  if(tab==='home')who=null;
   persistLocal();
   safe(renderWx);safe(renderVac);
   const now=new Date();
@@ -757,7 +775,7 @@ function render(){
     const top='<div class="calbar">'+calSeg()+'</div>';
     if(calView==='week'){
       const days7=[0,1,2,3,4,5,6].map(i=>shiftDay(weekStart(selDay),i));
-      h=top+'<div class="mnav"><button class="navb" data-wk="-1" aria-label="Semaine précédente">‹</button><span>'+esc(fsh(days7[0])+' – '+fsh(days7[6]))+'</span><button class="navb" data-wk="1" aria-label="Semaine suivante">›</button></div>'
+      h=top+'<div class="mnav"><button class="navb" data-wk="-1" aria-label="Semaine précédente">‹</button><span>'+esc(fsh(days7[0])+' – '+fsh(days7[6]))+'</span><button class="navb" data-wk="1" aria-label="Semaine suivante">›</button>'+avMini()+'</div>'
        +weekHTML(days7);
     }else{
       const base=new Date();base.setDate(1);base.setMonth(base.getMonth()+mOff);
