@@ -48,6 +48,8 @@ label.chk input{width:22px;height:22px}
 .cd.out{visibility:hidden}
 .cd.vac:not(.sel){background:rgba(255,224,102,.45)}
 .cd.vac{box-shadow:inset 0 0 0 2px rgba(240,201,58,.9)}
+.bd{position:absolute;top:4px;right:4px;display:flex;gap:2px}.bd b{width:8px;height:8px;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.8)}
+.bac{vertical-align:-3px;margin-right:2px}
 .mk{position:absolute;left:5px;bottom:2px;font-size:.8rem;font-style:normal}
 .rd{position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#c8a27a;box-shadow:0 0 0 1.5px rgba(255,255,255,.85);text-decoration:none}
 .rd2{display:inline-block;width:9px;height:9px;border-radius:50%;background:#c8a27a;margin-left:7px;vertical-align:middle}
@@ -579,7 +581,7 @@ function forDay(k){
   const virt=virtualFor(k).filter(t=>who===null||!(t.who||[]).length||t.who.some(x=>who.includes(x)));
   return [...virt,...real].sort((a,b)=>(!!(a.done||{})[k])-(!!(b.done||{})[k])||(a.time||'99').localeCompare(b.time||'99'));
 }
-const isOpen=(t,k)=>!(t.done||{})[k];
+const isOpen=(t,k)=>!(t.done||{})[k]&&!(t.kind==='bac'&&k<today);
 const whoLabel=t=>(t.who&&t.who.length)?t.who.map(i=>ic(i)+esc(names[i])).join(' '):'Toute la famille';
 
 /* ---------- rendu ---------- */
@@ -671,11 +673,11 @@ const firstOfMonth=off=>{const b=new Date();b.setDate(1);b.setMonth(b.getMonth()
 const calSeg=()=>'<div class="seg">'+[['week','🗓️ Semaine'],['month','📅 Mois']].map(([k,l])=>'<button class="'+(calView===k?'on':'')+'" data-cview="'+k+'">'+l+'</button>').join('')+'</div>';
 const markOf=(vl,k)=>{if(vl.some(t=>t.kind==='vac'&&t.dateEnd&&t.date===k))return '🎒';if(schoolPeriods().some(p=>nextDay(p.dateEnd)===k))return '🏫';if(vl.some(t=>t.kind==='ferie'))return '🎉';if(vl.some(t=>t.kind==='anniv'))return '🎂';return ''};
 function cellHTML(k,d){
-  const vl=forDay(k),np=vl.filter(t=>t.kind!=='vac'&&t.kind!=='ferie'),c=np.length,rc=np.some(t=>t.rep&&t.rep!=='once'),v=vl.some(t=>t.kind==='vac');
+  const vl=forDay(k),np=vl.filter(t=>t.kind!=='vac'&&t.kind!=='ferie'&&t.kind!=='bac'),bacs=vl.filter(t=>t.kind==='bac'),c=np.length,rc=np.some(t=>t.rep&&t.rep!=='once'),v=vl.some(t=>t.kind==='vac');
   const ws=[...new Set(np.flatMap(t=>(t.who&&t.who.length)?t.who:names.map((_,q)=>q)))].sort();
   const st=ws.length?' style="background:linear-gradient(90deg,'+ws.map((i,j)=>colorOf(i)+'99 '+(j*100/ws.length)+'% '+((j+1)*100/ws.length)+'%').join(',')+')"':'';
   const mk=markOf(vl,k);
-  return '<button class="cd'+(k===today?' td':'')+(k===pickedDay?' sel':'')+(v?' vac':'')+'" data-day="'+k+'"'+st+'>'+d+(mk?'<em class="mk">'+mk+'</em>':'')+(c?'<i>'+c+'</i>':'')+'</button>';
+  return '<button class="cd'+(k===today?' td':'')+(k===pickedDay?' sel':'')+(v?' vac':'')+'" data-day="'+k+'"'+st+'>'+d+(bacs.length?'<span class="bd">'+bacs.map(t=>'<b style="background:'+t.col+'"></b>').join('')+'</span>':'')+(mk?'<em class="mk">'+mk+'</em>':'')+(c?'<i>'+c+'</i>':'')+'</button>';
 }
 let surfOn=true,cfgSurf=true;
 try{surfOn=localStorage.getItem('mifaSurf')!=='0'}catch(e){}
@@ -985,7 +987,7 @@ document.addEventListener('click',async e=>{
   const bf=e.target.closest('.brief');
   if(bf&&!e.target.closest('button')){tab='month';selDay=today;mOff=0;render();return}
   const inf=e.target.closest('[data-info]');
-  if(inf&&!/^[fvb]-\d/.test(inf.dataset.info)&&!e.target.closest('button,a')){detailId=inf.dataset.info;dstep=0;fromPick=false;openSheet('detail');return}
+  if(inf&&!/^[fvbp]-\d/.test(inf.dataset.info)&&!e.target.closest('button,a')){detailId=inf.dataset.info;dstep=0;fromPick=false;openSheet('detail');return}
   const tdi=e.target.closest('[data-tedit]');
   if(tdi&&!e.target.closest('button,a')){const x=todos.find(y=>y.id===tdi.dataset.tedit);if(!x)return;tdEditId=x.id;fromPick=false;resetForm();form.t=x.t||'';form.who=[...(x.who||[])];openSheet('todoedit');return}
   const el=e.target.closest('button,.sheet');if(!el)return;
@@ -1179,8 +1181,19 @@ function birthdaysOn(k){
   });
   return out;
 }
+/* Sorties de poubelles 2027 (calendrier de collecte, à renouveler chaque année).
+   Bleue : tous les dimanches ; marron : tous les mercredis ; jaune : dates irrégulières. */
+const BACS=[
+  {c:'#1f55b5',t:'Poubelle bleue · dès 19 h',on:k=>k>='2027-01-10'&&k<='2028-01-02'&&jourSem(k)===0},
+  {c:'#8a4a2b',t:'Poubelle marron · dès 19 h',on:k=>k>='2027-01-06'&&k<='2027-12-29'&&jourSem(k)===3},
+  {c:'#f2b32c',t:'Poubelle jaune · avant 19 h',on:k=>k.slice(0,4)==='2027'&&BAC_JAUNE.has(k.slice(5))}
+];
+const BAC_JAUNE=new Set('01-08 01-22 02-05 02-19 03-05 03-19 04-02 04-16 04-30 05-14 05-28 06-11 06-18 06-25 07-02 07-09 07-16 07-23 07-30 08-06 08-13 08-20 08-27 09-03 09-10 09-17 10-01 10-15 10-29 11-12 11-26 12-10 12-25'.split(' '));
+const jourSem=k=>new Date(k+'T12:00').getDay();
+const bacIco=c=>'<svg class="bac" viewBox="0 0 20 22" width="16" height="18" aria-hidden="true"><path d="M3 7h14l-1.6 13.2a1.6 1.6 0 0 1-1.6 1.3H6.2a1.6 1.6 0 0 1-1.6-1.3Z" fill="#9aa3ad"/><path d="M1.5 3.2a1 1 0 0 1 1-1H7l1-1.4h4l1 1.4h4.5a1 1 0 0 1 1 1V6.5h-17Z" fill="'+c+'"/></svg>';
+const bacsOn=k=>BACS.map((b,i)=>({b,i})).filter(({b})=>b.on(k)).map(({b,i})=>({id:'p-'+i+'-'+k,kind:'bac',virt:true,ico:bacIco(b.c),col:b.c,t:b.t,date:k,rep:'once',days:[],who:[],time:'',end:'',place:'',note:'',done:{}}));
 function virtualFor(k){
-  return [...virtualFor0(k),...birthdaysOn(k)];
+  return [...virtualFor0(k),...birthdaysOn(k),...bacsOn(k)];
 }
 function virtualFor0(k){
   const out=[],fn=feriesOf(+k.slice(0,4)).get(k);
