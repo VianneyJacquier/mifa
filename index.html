@@ -282,7 +282,7 @@ select{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-
 .atabs{margin-bottom:14px;background:var(--hero)}.atabs button{color:#fff;font-size:.9rem;padding:9px 2px;white-space:nowrap}.atabs button.on{background:var(--amb);color:#17405a}
 input.gros{width:100%;font-size:1.2rem;font-weight:600;padding:14px;border-radius:16px;margin-bottom:10px}.addrow input.gros{margin:0}input.gros::placeholder{font-weight:400}
 .go.amb{background:#f6b24f;color:#17405a;font-size:1.08rem}.go.sec{background:var(--card);color:var(--tx);border:1px solid var(--line);text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;margin:0;flex:1}
-.duo2{display:flex;gap:10px;margin-top:10px}.fic{position:relative;overflow:hidden;cursor:pointer;font-size:1rem}.fic input{position:absolute;inset:0;opacity:0;font-size:0;cursor:pointer}
+.duo2{display:flex;gap:10px;margin-top:10px}
 .suppr{display:block;width:100%;margin-top:12px;padding:13px;border:0;border-radius:14px;background:none;color:var(--dur);font:inherit;font-weight:600;cursor:pointer}.suppr.sur{background:#c0392b;color:#fff}
 .jrs{display:flex;gap:7px;overflow-x:auto;margin-bottom:4px}.jrs .chip{flex:1;padding:8px 6px;white-space:nowrap;font-size:.88rem}
 .two>div{min-width:0}.fcard input,.fcard select{min-width:0;max-width:100%}.whos{gap:6px;padding:0}.wbtn{min-width:0;padding:7px 2px}.wbtn .ic{margin:0}.sfold b{font-weight:600;color:var(--tx)}
@@ -358,7 +358,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function key(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 const today=key(new Date());
-let tasks=[], names=[], shop=[], mOff=0, selDay=today, detailId=null, detailK='', dstep=0, editId=null, delKind='', delId='', lpFired=false,  justAdded=[], justT=[], hist=[], todos=[], wx=null, smp=null, dict=null, dictOn=false, imgEvents=[], imgErr='', db=null, tab='home', who=null, mode='add';
+let tasks=[], names=[], shop=[], mOff=0, selDay=today, detailId=null, detailK='', dstep=0, editId=null, delKind='', delId='', lpFired=false,  justAdded=[], justT=[], hist=[], todos=[], wx=null, dict=null, dictOn=false, imgEvents=[], imgErr='', db=null, tab='home', who=null, mode='add';
 let form;
 const resetForm=()=>form={t:'',kind:'rdv',who:[],rep:'once',days:[],date:today,time:'',end:'',place:'',note:'',until:'',dateEnd:''};
 resetForm();
@@ -395,107 +395,6 @@ async function addFromHist(h){
   else{shop.push({t:h.t,done:false,id:nid()});render()}
   if(mode==='shopadd')drawPanel();
 }
-/* ---------- lecture de photos sur l’appareil (OCR, sans service externe) ---------- */
-const MOIS={janvier:1,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,aout:8,septembre:9,octobre:10,novembre:11,decembre:12};
-const plain=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-let ocrP=null;
-function loadOcr(){
-  if(window.Tesseract)return Promise.resolve(window.Tesseract);
-  if(!ocrP)ocrP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=()=>res(window.Tesseract);s.onerror=()=>{ocrP=null;rej(new Error('chargement'))};document.head.appendChild(s)});
-  return ocrP;
-}
-async function ocrText(file){
-  const T=await loadOcr();
-  const w=await T.createWorker('fra+eng');
-  try{const r=await w.recognize(file);return String(r.data.text||'')}finally{await w.terminate()}
-}
-const lignesOf=t=>String(t).split(/\n+/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
-const isoOf=(y,m,d)=>{if(m<1||m>12||d<1||d>31)return null;const dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1)return null;return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')};
-function yearFor(m,d){const now=new Date(),lim=new Date(now.getFullYear(),now.getMonth(),now.getDate());let y=now.getFullYear();if(new Date(y,m-1,d)<lim)y++;return y}
-const hhmm=(h,mi)=>{const H=+h,M=+(mi||0);return H<=23&&M<=59?String(H).padStart(2,'0')+':'+String(M).padStart(2,'0'):''};
-const MONTHW={janvier:1,janv:1,jan:1,fevrier:2,fevr:2,fev:2,feb:2,mars:3,mar:3,avril:4,avr:4,apr:4,mai:5,may:5,juin:6,jun:6,juillet:7,juil:7,jul:7,aout:8,aou:8,aug:8,septembre:9,sept:9,sep:9,octobre:10,oct:10,novembre:11,nov:11,decembre:12,dec:12};
-const monthW=w=>MONTHW[plain(w).replace(/\.$/,'')]||0;
-// Repère une date dans une ligne (texte sans accents, en minuscules) : « 21 novembre », « Dec 3 », « 21/11/2026 »
-function dateIn(p){
-  for(const m of p.matchAll(/\b([a-z]{3,10})\.?\s+(\d{1,2})\b(?:,?\s+(\d{4}))?/g)){const mo=monthW(m[1]);if(mo)return {mo,d:+m[2],y:m[3]?+m[3]:null}}
-  for(const m of p.matchAll(/\b(\d{1,2})\s+([a-z]{3,10})\.?(?:\s+(\d{4}))?\b/g)){const mo=monthW(m[2]);if(mo)return {mo,d:+m[1],y:m[3]?+m[3]:null}}
-  const m=p.match(/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d{2})\b/);
-  if(m)return {mo:+m[2],d:+m[1],y:m[3].length===2?2000+ +m[3]:+m[3]};
-  return null;
-}
-// Lignes d'étiquette d'un billet ou d'une facture (« Heure et lieu », « N° de commande »…) : jamais un titre ni un lieu
-const LABEL=/^(heure|horaires?|lieu|date|dates|n°|no\b|numero|commande|commandee? par|statut|billet|prix|tarif|paiement|payee?|reference|ref\b|total|montant|adresse|qr|organisateur|participant|nom|categorie|places?)\b/;
-// Dates à ignorer : commande, achat, facture…
-const NOTEV=/commande|achat|achete|emis|emission|facture|paiement|paye le|imprime|reserve le|reservation le/;
-function parseEvents(text){
-  const lines=lignesOf(text),P0=lines.map(plain);
-  const reTime=/(\d{1,2})\s*[h:]\s*(\d{2})?/g;
-  const isLabel=p=>LABEL.test(p)&&p.split(' ').length<=5;
-  const place0=lines.find((l,i)=>/\b(rue|avenue|salle|place|boulevard|adresse|chemin|route|stade|gymnase|parc)\b/.test(P0[i])&&!isLabel(P0[i])&&!dateIn(P0[i]))||'';
-  // 1. Un bloc par date : la date puis les lignes jusqu'à la date suivante
-  const blocks=[];let cur=null;
-  lines.forEach((ln,i)=>{
-    const pl=P0[i],dt=dateIn(pl);
-    if(dt){
-      const ctx=[P0[i-2]||'',P0[i-1]||'',pl.slice(0,pl.search(/\d/))].join(' ');
-      if(NOTEV.test(ctx)){cur=null;return}
-      const date=isoOf(dt.y||yearFor(dt.mo,dt.d),dt.mo,dt.d);
-      if(date){
-        cur={date,lines:[],time:'',end:'',dateEnd:'',place:''};
-        // Plage « 2 avril 2027 à 06:00 – 4 avril 2027 à 12:00 »
-        const parts=pl.split(/\s[–—-]\s|\bau\b|\bjusqu/);
-        if(parts.length>1){const d2=dateIn(parts.slice(1).join(' '));if(d2){const e=isoOf(d2.y||dt.y||yearFor(d2.mo,d2.d),d2.mo,d2.d);if(e&&e>date)cur.dateEnd=e}}
-        const noDates=pl.replace(/\b\d{4}\b/g,' ');
-        const times=[...noDates.matchAll(reTime)].filter(m=>m[2]||/h/.test(m[0]));
-        cur.time=times[0]?hhmm(times[0][1],times[0][2]):'';
-        cur.end=times[1]?hhmm(times[1][1],times[1][2]):'';
-        // Lieu écrit après l'heure : « …à 12:00, Bretagne Sud, lieu à définir »
-        const ci=ln.indexOf(',',ln.search(/\d{1,2}\s*[h:]\s*\d{2}(?!.*\d{1,2}\s*[h:]\s*\d{2})/));
-        if(ci>0){let pc=ln.slice(ci+1);const nx=lines[i+1]||'';if(nx&&/^[a-zà-ÿ]/.test(nx)&&!dateIn(P0[i+1]))pc+=' '+nx;
-          pc=pc.replace(/,?\s*lieu\s+(a|à)\s+(definir|définir|confirmer|preciser|préciser)/i,'').replace(/^[\s,]+|[\s,.]+$/g,'');if(pc&&pc.length<80)cur.place=pc}
-        // Texte après la date sur la même ligne (planning : « 5 décembre 10h00 Match contre Nantes »)
-        const rest=ln.replace(/\b\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\b/g,' ').replace(/\d{1,2}\s*[h:]\s*\d{0,2}/g,' ').replace(/\b\d{1,4}\b/g,' ').split(',')[0].replace(/\s+/g,' ').trim();
-        const rw=plain(rest).split(' ').filter(w=>w.length>2&&!monthW(w)&&!/^(lun|mar|mer|jeu|ven|sam|dim|mon|tue|wed|thu|fri|sat|sun)/.test(w)&&!['les','le','la','des','du','au','aux'].includes(w));
-        if(rw.length&&rw.join('').length>=4&&!isLabel(plain(rest)))cur.title=rest.replace(/^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\s+/i,'').replace(/^[^A-Za-zÀ-ÿ]+/,'').replace(/^(\S+\s+)?(janv\w*|f[eé]v\w*|mars|avr\w*|mai|juin|juil\w*|ao[uû]t|sept\w*|oct\w*|nov\w*|d[eé]c\w*)\.?\s+/i,'').trim()||'';
-        if(!cur.time){const nx=plain(lines[i+1]||'');if(!dateIn(nx)){const t2=[...nx.matchAll(reTime)].filter(m=>m[2]||/h/.test(m[0]));if(t2[0]){cur.time=hhmm(t2[0][1],t2[0][2]);cur.end=t2[1]?hhmm(t2[1][1],t2[1][2]):''}}}
-        blocks.push(cur);return;
-      }
-    }
-    if(cur)cur.lines.push(ln);
-  });
-  // 2. Titre général : première ligne de texte utile du document (ex. nom de l'événement en haut du billet)
-  const globalTitle=(lines.find((l,i)=>{const p=P0[i];return !dateIn(p)&&!/\d\s*[h:]\s*\d/.test(p)&&/[a-z]{4,}/.test(p)&&!/scheduled|coach/.test(p)&&!isLabel(p)&&!/^[a-zà-ÿ]/.test(l)})||'Événement photo').slice(0,80);
-  const SKIP=/scheduled|coach|ajouter|to do|tap|plan/;
-  const out=[];
-  for(const b of blocks){
-    const P=b.lines.map(l=>plain(l));
-    // Titre de la séance : première ligne de texte utile (ex. « Wave Rider »)
-    const bt=b.lines.find((l,i)=>/[a-z]{3,}/.test(P[i])&&!SKIP.test(P[i])&&!isLabel(P[i])&&!/^[a-zà-ÿ]/.test(l)&&!dateIn(P[i])&&!/\d\s*[h:]/.test(P[i])&&!/\b\d{1,3}\s*m\b/.test(P[i])&&!/\d\s*\/\s*5\b/.test(P[i]));
-    const dur=P.map(p=>p.match(/\b(\d{1,3})\s*m\b/)).find(Boolean);
-    const inten=P.map(p=>p.match(/\b(\d(?:[.,]\d)?)\s*\/\s*5\b/)).find(Boolean);
-    const zw=P.some(p=>/scheduled|coach/.test(p))||!!dur||!!inten;
-    const base=(zw?(bt||globalTitle):blocks.length===1?globalTitle:(b.title||bt||globalTitle)).slice(0,80);
-    const t=(zw&&inten)?base+' · '+inten[1].replace('.',',')+'/5':base;
-    const rest=/^(repos|rest)/.test(plain(t));
-    if(rest)continue;
-    if(out.some(x=>x.date===b.date&&x.t===t))continue;
-    const note=zw?[dur?dur[1]+' min':'','Zwift'].filter(Boolean).join(' · '):'';
-    out.push({t,date:b.date,dateEnd:b.dateEnd,time:b.time,end:b.end,place:zw?'':(b.place||place0),note,kind:zw?'sport':'rdv',on:!rest});
-  }
-  return out;
-}
-async function readImage(file){
-  mode='imgwait';imgErr='';imgEvents=[];drawPanel();
-  try{
-    imgEvents=parseEvents(await ocrText(file));
-    if(!imgEvents.length)imgErr='Aucune date lue sur cette photo. Les écritures à la main sont difficiles à lire : essayez une photo bien droite, bien éclairée, sur fond clair, ou saisissez l’événement à la main.';
-  }catch(err){
-    imgEvents=[];imgErr='Lecture impossible. La première utilisation demande une connexion internet pour charger le lecteur de texte. Sinon, saisissez l’événement à la main.';
-  }
-  if(imgEvents.length===1&&!imgErr){const e1=imgEvents[0];Object.assign(form,{t:e1.t,kind:e1.kind||'rdv',date:e1.date,dateEnd:e1.dateEnd||'',time:e1.time,end:e1.end,place:e1.place,note:e1.note});mode='ev';drawPanel();return}
-  mode='imgres';drawPanel();
-}
-document.addEventListener('change',e=>{if((e.target.id==='f-img'||e.target.id==='f-img2')&&e.target.files[0])readImage(e.target.files[0])});
 function toggleDict(){
   if(!dict)return;
   if(dict.active()){dict.stop().catch(()=>{});return}
@@ -851,7 +750,7 @@ function closeSheet(){editId=null;unlocked=false;$('#sheet').classList.remove('o
 function drawPanel(){
   const m0=drawPanel.m===mode?$('#panel').scrollTop:0;drawPanel0();drawPanel.m=mode;$('#panel').scrollTop=m0;
   const pn=$('#panel');
-  if(['ev','shopadd','todoadd','todoedit','imgres','imgwait','detail','delitem','coller','maj'].includes(mode)&&pn.innerHTML)pn.insertAdjacentHTML('afterbegin','<button class="sback" id="sback" aria-label="Fermer">✕</button>');
+  if(['ev','shopadd','todoadd','todoedit','imgres','detail','delitem','coller','maj'].includes(mode)&&pn.innerHTML)pn.insertAdjacentHTML('afterbegin','<button class="sback" id="sback" aria-label="Fermer">✕</button>');
 }
 /* Fenêtre du « + » : trois onglets, le texte tapé suit d'un onglet à l'autre */
 let optOpen=false;
@@ -924,10 +823,6 @@ function drawPanel0(){
     $('#panel').innerHTML='<h2>'+esc(it.t)+'</h2><div class="m">'+(delKind==='shop'?'Retirer cet article de la liste ?':'Ne plus proposer cet article dans « Déjà achetés » ?')+'</div><button class="go" id="di-ok" style="background:#c0392b;color:#fff">Supprimer</button><button class="go" id="s-done" style="background:var(--card);color:var(--tx);border:1px solid var(--line)">Annuler</button>';
     return;
   }
-  if(mode==='imgwait'){
-    $('#panel').innerHTML='<h2>📷 Lecture de l’image…</h2><div class="m">Claude cherche les événements. Cela prend quelques secondes.</div>';
-    return;
-  }
   if(mode==='coller'){
     $('#panel').innerHTML='<h2>📋 Coller un planning</h2><div class="m" style="margin-bottom:8px">Appuyez longuement dans le cadre, puis « Coller ». Rien n’est modifié avant votre validation.</div><textarea id="co-tx" rows="9" placeholder="MIFA Planning …" autocomplete="off"></textarea><button class="go" id="co-ok">Comparer avec l’agenda</button><button class="link" id="s-done" style="width:100%;text-align:center">Annuler</button>';
     return;
@@ -941,9 +836,9 @@ function drawPanel0(){
   }
   if(mode==='imgres'){
     const n=imgEvents.filter(x=>x.on).length;
-    $('#panel').innerHTML='<h2>📷 Événements trouvés</h2>'
+    $('#panel').innerHTML='<h2>Événements trouvés</h2>'
      +(imgErr?'<div class="m">'+esc(imgErr)+'</div>':'')
-     +(!imgErr&&!imgEvents.length?'<div class="m">Aucun événement détecté sur cette image.</div>':'')
+     +(!imgErr&&!imgEvents.length?'<div class="m">Aucun événement détecté dans ce fichier.</div>':'')
      +imgEvents.map((x,i)=>'<button class="chip'+(x.on?' on':'')+'" style="display:block;width:100%;text-align:left;margin-bottom:8px" data-ie="'+i+'">'+(x.on?'✓ ':'')+esc(x.t)+'<br><small>'+esc(new Date(x.date+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+(x.dateEnd?' → '+esc(new Date(x.dateEnd+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})):'')+(x.dup?' · déjà dans l’agenda':'')+(x.rr?' · répétition non reprise':'')+(x.time?' · '+esc(x.time)+(x.end?'–'+esc(x.end):''):'')+(x.place?' · 📍 '+esc(x.place):'')+(x.note?' · '+esc(x.note):'')+'</small></button>').join('')
      +(imgEvents.length?'<label>Personnes concernées (rien = toute la famille)</label><div class="chips">'+names.map((nm,i)=>'<button class="chip'+(form.who.includes(i)?' on':'')+'" data-fw="'+i+'">'+ic(i)+esc(nm)+'</button>').join('')+'</div><button class="go" id="img-ok"'+(n?'':' disabled')+'>Ajouter '+n+' événement'+(n>1?'s':'')+'</button>':'<button class="go" id="img-manual">✏️ Saisir l’événement à la main</button><button class="link" id="s-done" style="width:100%;text-align:center">Fermer</button>');
     return;
@@ -988,8 +883,7 @@ function drawPanel0(){
        +'<div class="fcard"><label>Répétition</label>'+seg('data-rep',[['once','Une fois'],['weekly','Semaine'],['monthly','Mois'],['yearly','Année']],segVal)
        +'<select id="f-rep" style="margin-top:8px"><option value=""'+(segVal?'':' selected')+' disabled>Autre fréquence…</option>'+(segVal?'<option value="'+segVal+'" selected hidden>Autre fréquence…</option>':'')+[['daily','Chaque jour'],['biweekly','Quinzaine'],['quarterly','Trimestre'],['semiannual','Semestre']].map(([k,l])=>'<option value="'+k+'"'+(f.rep===k?' selected':'')+'>'+l+'</option>').join('')+'</select>'
        +(rw?'<div class="chips" style="margin:10px 0 0">'+ORDER.map(i=>'<button class="chip'+(f.days.includes(i)?' on':'')+'" data-fd="'+i+'">'+DAYS[i]+'</button>').join('')+'</div>':'')
-       +(once?'':'<label>Jusqu’au (facultatif)</label><input type="date" id="f-u" value="'+f.until+'">')+'</div>'
-       +(edit?'':'<div class="fcard"><label>Lire une affiche, un billet ou un planning</label><div class="duo2"><label class="go sec fic">📷 Photo<input type="file" accept="image/*" capture="environment" id="f-img"></label><label class="go sec fic">🖼️ Image<input type="file" accept="image/*" id="f-img2"></label></div></div>'):'')
+       +(once?'':'<label>Jusqu’au (facultatif)</label><input type="date" id="f-u" value="'+f.until+'">')+'</div>':'')
      +'<div class="pfoot"><button class="go amb" id="ev-ok"'+(okb?'':' disabled')+'>'+(edit?'Enregistrer':'Ajouter l’événement')+'</button></div>';
     return;
   }
@@ -1536,7 +1430,6 @@ document.addEventListener('change',e=>{if(e.target.id==='bk-in'&&e.target.files[
 /* ---------- démarrage ---------- */
 $('#date').addEventListener('click',()=>{if(tab==='home'){tab='month';selDay=today;mOff=0}else{tab='home'}render()});
 (async()=>{
-  try{smp=await claude.use('sample');if(smp){const lim=await smp.limits();if(!lim||!lim.images)smp=null}}catch(e){smp=null}
   try{
     dict=await claude.use('dictation');
     if(dict){
