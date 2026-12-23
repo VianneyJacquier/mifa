@@ -862,7 +862,7 @@ function drawPanel0(){
      +'<div class="surfbox"><label class="chk" style="margin:4px 0 2px"><input type="checkbox" id="cfg-surf"'+(cfgSurf?' checked':'')+'> 🏄 Afficher le surf sur l’accueil</label><div class="m">Sinon, la case montre le nombre de tâches à faire.</div></div>'
      +'<label>Lieu de la météo et du surf</label><button class="chip" id="cfg-place" style="width:100%;text-align:left">📍 '+esc(curPlace().name)+'</button>'
        +famBlock()+'<label>Sauvegarde</label><div class="chips"><button class="chip" id="bk-save">💾 Sauvegarder mes données</button><span class="chip" style="position:relative;overflow:hidden;cursor:pointer">📥 Restaurer une sauvegarde<input type="file" accept="application/json,.json" id="bk-in" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0"></span></div>'
-       +'<label>Agenda</label><div class="chips"><span class="chip" style="position:relative;overflow:hidden;cursor:pointer">📅 Importer un calendrier (.ics)<input type="file" id="ics-in" aria-label="Importer un calendrier" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0"></span></div>'
+       +'<label>Agenda</label><div class="chips"><span class="chip" style="position:relative;overflow:hidden;cursor:pointer">📅 Importer un calendrier (.ics)<input type="file" id="ics-in" aria-label="Importer un calendrier" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0"></span><button class="chip" id="ics-paste">📋 Coller un planning</button></div>'
      +(cfgMsg?'<div class="m" style="margin-top:8px">'+esc(cfgMsg)+'</div>':'')
      +'<div class="chips" style="margin-top:10px"><button class="chip" id="cfg-lock">🔒 Verrouiller</button><button class="chip" id="cfg-pinchg">🔑 Changer le code</button></div>'
      +'<button class="go" id="cfg-ok">Enregistrer</button>';
@@ -919,6 +919,10 @@ function drawPanel0(){
   }
   if(mode==='imgwait'){
     $('#panel').innerHTML='<h2>📷 Lecture de l’image…</h2><div class="m">Claude cherche les événements. Cela prend quelques secondes.</div>';
+    return;
+  }
+  if(mode==='coller'){
+    $('#panel').innerHTML='<h2>📋 Coller un planning</h2><div class="m" style="margin-bottom:8px">Appuyez longuement dans le cadre, puis « Coller ». Rien n’est modifié avant votre validation.</div><textarea id="co-tx" rows="9" placeholder="MIFA Planning …" autocomplete="off"></textarea><button class="go" id="co-ok">Comparer avec l’agenda</button><button class="link" id="s-done" style="width:100%;text-align:center">Annuler</button>';
     return;
   }
   if(mode==='maj'){
@@ -1187,6 +1191,8 @@ document.addEventListener('click',async e=>{
   if(el.id==='hd-add'){const l=hist.filter(h=>hdSel.has(h.id));hdSel.clear();hdOpen=false;hdQ='';for(const h of l)await addFromHist(h);render();return}
   if(d.tck){const x=todos.find(y=>y.id===d.tck);if(x)todoPatch(x.id,{done:!x.done});return}
   if(d.mj!==undefined){const x=majL[+d.mj];if(x){x.on=!x.on;const y=$('#panel').scrollTop;drawPanel();$('#panel').scrollTop=y}return}
+  if(el.id==='ics-paste'){mode='coller';drawPanel();$('#panel').scrollTop=0;return}
+  if(el.id==='co-ok'){const v=($('#co-tx')||{}).value||'';if(v.trim())lireCalendrier(v);return}
   if(el.id==='maj-ok'){await appliquerMaj();return}
   if(d.ie!==undefined){const x=imgEvents[+d.ie];if(x){x.on=!x.on;drawPanel()}return}
   if(d.sck){const s=shop.find(x=>x.id===d.sck);if(!s)return;const v=!s.done,id=s.id;shopPatch(id,{done:v});swToast((v?'✓ ':'↩ ')+esc(s.t)+(v?' dans le panier':' remis dans la liste'),()=>{if(shop.some(x=>x.id===id))shopPatch(id,{done:!v})});return}
@@ -1497,17 +1503,23 @@ async function appliquerMaj(){
   }
   tab='month';render();
 }
+/* Planning collé : 1re ligne « MIFA nom | début/fin | mots gérés », puis « AAAA-MM-JJ[>AAAA-MM-JJ] titre » */
+function parseListe(txt){
+  const l=txt.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),i=l.findIndex(x=>/^MIFA\b/i.test(x)&&x.split('|').length===3);if(i<0)return null;
+  const [cal,per,gere]=l[i].split('|').map(x=>x.trim()),ev=[];
+  for(const x of l.slice(i+1)){const m=x.match(/^(\d{4}-\d\d-\d\d)(?:>(\d{4}-\d\d-\d\d))?\s+(.+)$/);if(m)ev.push({t:m[3],kind:'rdv',date:m[1],dateEnd:m[2]&&m[2]>m[1]?m[2]:'',time:'',end:'',place:'',note:'',on:true})}
+  return {cal,per:per.split('/'),gere:gere.split(',').map(x=>nrm(x).trim()).filter(Boolean),ev};
+}
 function importIcs(file){
-  const r=new FileReader();
-  r.onload=()=>{
-    const d=parseIcs(String(r.result));
-    if(!d.ev.length){cfgMsg='Aucun événement trouvé : choisissez un fichier calendrier (.ics).';drawPanel();return}
+  const r=new FileReader();r.onload=()=>lireCalendrier(String(r.result));r.readAsText(file);
+}
+function lireCalendrier(txt){
+    const d=parseListe(txt)||parseIcs(txt);
+    if(!d.ev.length){cfgMsg='Aucun événement trouvé : vérifiez le fichier ou le texte collé.';mode='cfg';drawPanel();return}
     resetForm();editId=null;fromPick=false;imgErr='';imgEvents=d.ev;
     const w=nrm(d.cal).split(/[^a-z0-9]+/);form.who=names.map((n,i)=>w.includes(nrm(n).trim())?i:-1).filter(i=>i>=0);
     if(d.gere&&d.per){comparer(d);return}
     mode='imgres';drawPanel();$('#panel').scrollTop=0;
-  };
-  r.readAsText(file);
 }
 document.addEventListener('change',e=>{if(e.target.id==='ics-in'&&e.target.files[0])importIcs(e.target.files[0])});
 document.addEventListener('change',e=>{if(e.target.id==='bk-in'&&e.target.files[0])importBackup(e.target.files[0])});
