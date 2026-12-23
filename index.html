@@ -1054,7 +1054,7 @@ document.addEventListener('click',async e=>{
   if(el.id==='hd-add'){const l=hist.filter(h=>hdSel.has(h.id));hdSel.clear();hdOpen=false;hdQ='';for(const h of l)await addFromHist(h);render();return}
   if(d.tck){const x=todos.find(y=>y.id===d.tck);if(x)todoPatch(x.id,{done:!x.done});return}
   if(d.ie!==undefined){const x=imgEvents[+d.ie];if(x){x.on=!x.on;drawPanel()}return}
-  if(d.sck){const s=shop.find(x=>x.id===d.sck);shopPatch(s.id,{done:!s.done});return}
+  if(d.sck){const s=shop.find(x=>x.id===d.sck);if(!s)return;const v=!s.done,id=s.id;shopPatch(id,{done:v});swToast((v?'✓ ':'↩ ')+esc(s.t)+(v?' dans le panier':' remis dans la liste'),()=>{if(shop.some(x=>x.id===id))shopPatch(id,{done:!v})});return}
   if(el.id==='up-back'){pickedDay=null;render();return}
   if(d.cview){if(d.cview!==calView){if(d.cview==='week'){const shown=firstOfMonth(mOff);if(selDay.slice(0,7)!==shown.slice(0,7))selDay=mOff===0?today:shown}else{mOff=monthOffOf(selDay)}calView=d.cview;pickedDay=null;render()}return}
   if(d.mo){mOff+=(+d.mo);pickedDay=null;render();return}
