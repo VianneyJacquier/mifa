@@ -505,6 +505,10 @@ async function addMany(text){
   if(mode==='shopadd')drawPanel();
 }
 let tdEditId=null;
+/* À qui est ce téléphone : réglage propre à l'appareil, sert à présélectionner la personne d'une nouvelle tâche */
+const moi=()=>{try{const n=localStorage.getItem('mifaMoi');return n?names.indexOf(n):-1}catch(e){return -1}};
+const setMoi=i=>{try{localStorage.setItem('mifaMoi',names[i])}catch(e){}};
+function preselTache(){const i=todoWho&&todoWho.length===1&&tab==='todo'?todoWho[0]:moi();if(i>=0){form.who=[i];form.def=true}}
 async function saveTodoEdit(){
   const id=tdEditId,t=(form.t||'').trim();
   if(id&&t)await todoPatch(id,{t,who:[...form.who]});
@@ -843,6 +847,7 @@ function drawPanel0(){
     $('#panel').innerHTML='<h2>⚙️ Paramètres de l’application</h2>'
      +(names.length?'<label>🎂 Anniversaires</label>':'')
      +names.map((n,i)=>'<div class="cfgrow">'+ic(i)+'<b>'+esc(n)+'</b><input type="date" data-cfgbd="'+i+'" value="'+esc(cfgBd[i]||'')+'" aria-label="Anniversaire de '+esc(n)+'"></div>').join('')
+     +(names.length?'<label>📱 Ce téléphone est à</label><div class="inis">'+ordre().map(i=>'<button class="ini'+(moi()===i?' on':'')+'" data-moi="'+i+'" aria-pressed="'+(moi()===i)+'" aria-label="'+esc(names[i])+'">'+ic(i)+'</button>').join('')+'</div><div class="m">Choisi d’office pour vos nouvelles tâches.</div>':'')
      +'<div class="surfbox"><label class="chk" style="margin:4px 0 2px"><input type="checkbox" id="cfg-surf"'+(cfgSurf?' checked':'')+'> 🏄 Afficher le surf sur l’accueil</label><div class="m">Sinon, la case montre le nombre de tâches à faire.</div></div>'
      +'<label>Lieu de la météo et du surf</label><button class="chip" id="cfg-place" style="width:100%;text-align:left">📍 '+esc(curPlace().name)+'</button>'
        +famBlock()+'<label>Sauvegarde</label><div class="chips"><button class="chip" id="bk-save">💾 Sauvegarder mes données</button><span class="chip" style="position:relative;overflow:hidden;cursor:pointer">📥 Restaurer une sauvegarde<input type="file" accept="application/json,.json" id="bk-in" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0"></span></div>'
@@ -890,7 +895,8 @@ function drawPanel0(){
   if(mode==='todoadd'){
     $('#panel').innerHTML='<h2>✅ Ajouter à la To-do list</h2>'
      +'<div class="addrow"><input type="text" id="t-in" placeholder="Ex. appeler la mairie…" value="'+esc(form.t)+'" autocomplete="off"><button class="plus" id="td-go" aria-label="Ajouter à la to-do list">+</button></div>'
-     +'<label>Pour qui ? (rien = toute la famille)</label><div class="inis">'+names.map((n,i)=>'<button class="ini'+(form.who.includes(i)?' on':'')+'" data-fw="'+i+'" aria-label="'+esc(n)+'" title="'+esc(n)+'">'+ic(i)+'</button>').join('')+'</div>'
+     +'<label>Pour qui ? (rien = toute la famille)</label><div class="inis">'+ordre().map(i=>'<button class="ini'+(form.who.includes(i)?' on':'')+'" data-fw="'+i+'" aria-label="'+esc(names[i])+'" title="'+esc(names[i])+'">'+ic(i)+'</button>').join('')+'</div>'
+     +(moi()<0&&names.length?'<div class="surfbox"><div style="font-weight:600;margin:8px 0">Ce téléphone est à qui ?</div><div class="inis">'+ordre().map(i=>'<button class="ini" data-moi="'+i+'" aria-label="Ce téléphone est à '+esc(names[i])+'">'+ic(i)+'</button>').join('')+'</div><div class="m">Vos prochaines tâches seront pour cette personne par défaut.</div></div>':'')
      +(justT.length?'<div class="chips">'+justT.map(x=>'<span class="chip on">✓ '+esc(x)+'</span>').join('')+'</div>':'')
      +'';
     return;
@@ -1111,7 +1117,7 @@ document.addEventListener('click',async e=>{
   const d=el.dataset;
   if(el.id==='sheet'&&e.target===el){closeSheet();return}
   if(el.id==='back'){tab='home';render();return}
-  if(el.id==='fab'){editId=null;justAdded=[];justT=[];resetForm();if(tab==='month'){form.kind='rdv';form.date=selDay;fromPick=false;openSheet('ev');return}fromPick=(tab!=='shop'&&tab!=='todo');openSheet(tab==='shop'?'shopadd':tab==='todo'?'todoadd':'pick');return}
+  if(el.id==='fab'){editId=null;justAdded=[];justT=[];resetForm();if(tab==='month'){form.kind='rdv';form.date=selDay;fromPick=false;openSheet('ev');return}fromPick=(tab!=='shop'&&tab!=='todo');if(tab==='todo')preselTache();openSheet(tab==='shop'?'shopadd':tab==='todo'?'todoadd':'pick');return}
   if(el.id==='cfg'){pinErr='';pinTyped='';openSheet(getPin()?'pinin':'pinnew');return}
   if(el.id==='notif'){const r=await Notification.requestPermission();if(r==='granted')new Notification('Rappels activés',{body:'Vous recevrez le programme du jour à l’ouverture de l’app.'});render();return}
   if(el.id==='pin-ok'){if((($('#pin-in')||{}).value||'')===getPin()){openCfg()}else{pinErr='Code incorrect.';drawPanel()}return}
@@ -1163,7 +1169,7 @@ document.addEventListener('click',async e=>{
   }
   if(el.id==='pl-default'){setPlace(DEFAULT_PLACE);return}
   if(d.plpick!==undefined){const r=plRes[+d.plpick];if(r)setPlace(r);return}
-  if(d.pick){justAdded=[];if(d.pick==='cal'){editId=null;resetForm();form.kind='rdv';if(tab==='month')form.date=selDay;mode='ev';drawPanel();setTimeout(()=>{const i=$('#f-t');i&&i.focus()},50)}else if(d.pick==='todo'){resetForm();justT=[];mode='todoadd';drawPanel();setTimeout(()=>{const i=$('#t-in');i&&i.focus()},50)}else{mode='shopadd';drawPanel();setTimeout(()=>{const i=$('#s-in');i&&i.focus()},50)}return}
+  if(d.pick){justAdded=[];if(d.pick==='cal'){editId=null;resetForm();form.kind='rdv';if(tab==='month')form.date=selDay;mode='ev';drawPanel();setTimeout(()=>{const i=$('#f-t');i&&i.focus()},50)}else if(d.pick==='todo'){resetForm();preselTache();justT=[];mode='todoadd';drawPanel();setTimeout(()=>{const i=$('#t-in');i&&i.focus()},50)}else{mode='shopadd';drawPanel();setTimeout(()=>{const i=$('#s-in');i&&i.focus()},50)}return}
   if(el.id==='s-go'){await addShop(true);return}
   if(el.id==='s-clear'){for(const s of shop.filter(x=>x.done)){await rememberHist(s);await shopDel(s.id)}return}
   if(d.hist){const h=hist.find(x=>x.id===d.hist);if(h)addFromHist(h);return}
@@ -1190,7 +1196,8 @@ document.addEventListener('click',async e=>{
   if(d.who){if(d.who==='all'){who=null}else{const i=+d.who,a=who?[...who]:[],q=a.indexOf(i);if(q>=0)a.splice(q,1);else a.push(i);who=a.length?a:null}render();return}
   if(d.ck){const t=tasks.find(x=>x.id===d.ck),dn={...(t.done||{})};dn[d.k]=!dn[d.k];patch(t.id,{done:dn});return}
   if(d.kind){form.kind=d.kind;if(d.kind==='anniv'){form.rep='yearly';form.until=''}drawPanel();return}
-  if(d.fw!==undefined){form.who=toggle(form.who,+d.fw);drawPanel();return}
+  if(d.moi!==undefined){setMoi(+d.moi);if(mode==='todoadd'&&!form.who.length)preselTache();drawPanel();return}
+  if(d.fw!==undefined){const i=+d.fw;if(form.def&&!form.who.includes(i))form.who=[i];else form.who=toggle(form.who,i);form.def=false;drawPanel();return}
   if(d.fd!==undefined){form.days=toggle(form.days,+d.fd);drawPanel()}
 });
 document.addEventListener('input',e=>{
