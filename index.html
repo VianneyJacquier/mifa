@@ -291,7 +291,9 @@ input.gros{width:100%;font-size:1.2rem;font-weight:600;padding:14px;border-radiu
 .hbx b,.hbx .hw1>span{display:inline;font-size:1.18rem;line-height:1.3;letter-spacing:0}.hbx b{margin-right:8px;color:var(--amb)}.hbx b i{font-size:.95rem}.hbx em{font-size:.88rem;margin-top:0}
 .hero .ck{width:30px;height:30px}.hbx .avs .ic svg{width:34px;height:34px}.hbx .avs .ic:only-child svg{width:42px;height:42px}
 .hbx .avs:has(.ic:nth-child(3)){max-width:58px;gap:2px}.hbx .avs:has(.ic:nth-child(3)) .ic{margin:0}.hbx .avs:has(.ic:nth-child(3)) .ic svg{width:27px;height:27px}
-.apres{margin-top:16px}.apres+.tus{margin-top:18px}#today>.day:first-child{margin-top:4px}
+.dem{margin:0 0 14px;padding:14px 16px;min-height:98px}.dt{margin-bottom:4px}.dt small{font-size:1.2rem;letter-spacing:-.01em}.dem>.m{padding:8px 0 2px;font-size:1.05rem;color:var(--tx);opacity:.75}
+.row.jl{border:0;border-radius:0;background:none;padding:8px 0;margin:0;gap:12px}.jl+.jl{border-top:1px solid rgba(138,78,16,.22)}.jl .info{display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer}
+.jl .hh{width:52px}.jl .hh.pt{color:var(--deml)}.jl .tt small{color:var(--tx)}.jl .tt small b{color:var(--deml)}.jl .ck{border-color:var(--deml)}.dem .jl .avs{max-width:56px;flex-wrap:wrap;justify-content:flex-end}.dem .jl .avs .ic+.ic{margin-left:-4px}.dem .avs .ic svg{width:28px;height:28px}
 </style>
 <link rel="manifest" href="manifest.webmanifest?v=30">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -913,31 +915,21 @@ function laSuite(){
   return null;
 }
 const infoDe=(t,k)=>' data-info="'+t.id+'" data-k="'+k+'"';
-function homeRow(t,k){
+/* Une ligne d'encart : même gabarit pour aujourd'hui et demain ; le rond à cocher n'existe que le jour même */
+function homeRow(t,k,S){
   const bac=t.kind==='bac',[ti,su]=bac?t.t.split(' · '):[t.t,t.place||''],fixe=t.virt||t.kind==='ferie',mn=minDe(t.time),n=new Date();
-  const passe=k===today&&mn!==null&&!surJournee(t)&&(minDe(t.end)||mn+60)<=n.getHours()*60+n.getMinutes();
-  const row='<div class="row hrow'+(passe?' passe':'')+'"'+(fixe?'':' data-sw="ev" data-id="'+t.id+'" data-k="'+k+'"')+'><div class="info"'+infoDe(t,k)+'><b class="hh'+(t.time?'':' pt')+'">'+(t.time?esc(t.time):bac?'19 h':'Jour')+'</b><span class="tt">'+(estConge(t)?'🌴 ':'')+esc(ti)+(su?'<small>'+(bac?'à sortir ':'')+esc(su)+'</small>':'')+'</span>'+(fixe&&t.ico?'<span class="gi">'+t.ico+'</span>':avs(t))+'</div></div>';
-  return fixe||estConge(t)?row.replace('class="row hrow','class="row sans hrow'):swWrap(row,false);
+  const passe=k===today&&mn!==null&&!surJournee(t)&&(minDe(t.end)||mn+60)<=n.getHours()*60+n.getMinutes(),coche=k===today&&!fixe&&!estConge(t);
+  const sous=[S&&S.k===k&&S.t.id===t.id&&t.time?'<b>'+esc(S.lab)+'</b>':'',su?(bac?'à sortir ':'')+esc(su):''].filter(Boolean).join(' · ');
+  return '<div class="row jl'+(passe?' passe':'')+'"'+(fixe?'':' data-sw="ev" data-id="'+t.id+'" data-k="'+k+'"')+'><div class="info"'+infoDe(t,k)+'><b class="hh'+(t.time?'':' pt')+'">'+(t.time?esc(t.time):bac?'19 h':'Jour')+'</b><span class="tt">'+(estConge(t)?'🌴 ':'')+esc(ti)+(sous?'<small>'+sous+'</small>':'')+'</span>'+(fixe&&t.ico?'<span class="gi">'+t.ico+'</span>':avs(t))+'</div>'
+    +(coche?'<button class="ck" data-ck="1" role="checkbox" aria-checked="false" aria-label="Marquer comme fait"></button>':'')+'</div>';
+}
+function encart(k,lab,S){
+  const tous=forDay(k).filter(t=>t.kind!=='vac'),l=tous.filter(t=>isOpen(t,k)),w=wx&&wx.days&&wx.days.find(g=>g.d===k),fini=k===today&&tous.length>l.length;
+  return '<section class="dem" aria-label="'+lab+'"><div class="dt"><small>'+lab+'</small>'+(w?'<span>'+esc(w.wi)+' '+esc(w.lo)+'° / '+esc(w.hi)+'°</span>':'')+'</div>'+(l.map(t=>homeRow(t,k,S)).join('')||'<div class="m">'+(fini?'Tout est fait ✅':'Rien de prévu')+'</div>')+'</section>';
 }
 function renderHome(){
-  const S=laSuite(),tmr=shiftDay(today,1),autre=(t,k)=>!(S&&S.k===k&&S.t.id===t.id),jour=evDuJour(today).filter(t=>t.kind!=='ferie'&&!t.virt);
-  const l=forDay(today).filter(t=>t.kind!=='vac'&&isOpen(t,today)&&autre(t,today)),duJour=k=>forDay(k).filter(t=>t.kind!=='vac'&&isOpen(t,k)&&autre(t,k)),mt=k=>{const w=wx&&wx.days&&wx.days.find(g=>g.d===k);return w?esc(w.wi)+' '+esc(w.lo)+'° / '+esc(w.hi)+'°':''};
-  // l'encadré bleu annonce déjà demain : le saumon montre le reste de demain, sinon après-demain, sinon rien
-  let kd=tmr,d=duJour(tmr),lab='Demain';const hd=!!S&&S.k===tmr;
-  if(hd){if(d.length)lab='Demain aussi';else{kd=shiftDay(today,2);d=duJour(kd);lab='Après-demain'}}
-  let h='',bleu='';
-  if(S){
-    const t=S.t,row='<div class="row hero"'+(t.virt?'':' data-sw="ev" data-id="'+t.id+'" data-k="'+S.k+'"')+'><div class="info"'+infoDe(t,S.k)+'><small>'+esc(S.lab)+(hd&&mt(tmr)?' · '+mt(tmr):'')+'</small><div class="hbx"><div class="hw1">'+(t.time?'<b>'+esc(t.time)+(t.end?'<i> – '+esc(t.end)+'</i>':'')+'</b>':'')+'<span>'+(t.ico||'')+' '+esc(t.t)+'</span>'+(t.place?'<em>'+esc(t.place)+'</em>':'')+'</div>'+avs(t)+'</div></div></div>';
-    bleu=t.virt||S.k>today?row:swWrap(row,false);
-  }else bleu='<div class="row hero"><div class="info"><small>À venir</small><div class="hbx"><div class="hw1"><span>Rien de prévu</span><em>Touchez + pour ajouter un événement</em></div></div></div></div>';
-  const avant=!S||S.k!==today; // rien de prévu aujourd'hui : on le dit d'abord, l'encadré bleu (demain ou plus tard) vient après
-  h+=avant?'<div class="day">Aujourd’hui</div>'+(jour.some(t=>isOpen(t,today))?'':'<div class="m libre">'+(jour.length?'Tout est fait ✅':'Journée libre ☀️')+'</div>'):bleu;
-  h+=l.map(t=>homeRow(t,today)).join('');
-  const loin=avant&&!hd; // au-delà de demain : l'encadré bleu passe après « Demain »
-  if(hd)h+='<div class="apres">'+bleu+'</div>';
-  const w=lab==='Demain aussi'?'':mt(kd);
-  if(!hd||d.length)h+='<div class="dem"><div class="dt"><small>'+lab+'</small>'+(w?'<span>'+w+'</span>':'')+'</div>'+(d.map(t=>'<div class="dl"'+infoDe(t,kd)+'>'+(t.time?'<b>'+esc(t.time)+'</b>':'')+(t.virt||t.kind==='ferie'?'<span class="gi">'+(t.ico||'')+'</span>':'')+'<span class="tt">'+(estConge(t)?'🌴 ':'')+esc(t.t)+'</span>'+(t.kind==='bac'?'':avs(t))+'</div>').join('')||'<div class="dl m">'+'Rien de prévu'+'</div>')+'</div>';
-  if(loin)h+='<div class="apres">'+bleu+'</div>';
+  const S=laSuite();
+  let h=encart(today,'Aujourd’hui',S)+encart(shiftDay(today,1),'Demain',null);
   // tuiles
   const c=wx&&wx.days&&wx.days.find(g=>g.d===today),su=(wx&&wx.surf)||{},ma=mareeData(su),reste=shop.filter(x=>!x.done).length,af=todos.filter(x=>!x.done).length,v=vacances();
   const tu=(id,at,ico,b,sub,cls)=>'<button class="tu '+cls+(id&&homeOpen===id?' on':'')+'" '+at+(id?' aria-expanded="'+(homeOpen===id)+'"':'')+'><i>'+ico+'</i><b>'+b+'</b><small>'+sub+'</small></button>';
