@@ -919,6 +919,32 @@ function renderVac(){
   else{const d=days(today,nx.date);line='Dans '+d+' jour'+(d>1?'s':'')+' · '+len+' jours de vacances';pct=Math.max(4,100-d*100/60)}
   el.innerHTML='<div class="vc"><div class="vh"><span class="vi">🏖️</span><div><b>'+esc(nx.t)+'</b><div class="m">'+esc(line)+'</div></div><span class="vp">'+(nx.who||[]).map(i=>ic(i)).join('')+'</span></div><div class="bar"><i style="width:'+Math.min(100,pct)+'%"></i></div><div class="m">Du '+esc(f(nx.date))+' au '+esc(f(nx.dateEnd))+' · reprise le '+esc(back)+'</div></div>';
 }
+/* Coefficient de marée : calculé sans réseau, valable de Dunkerque à Saint-Jean-de-Luz.
+   Ondes semi-diurnes de Brest [amplitude en m, phase, multiples de s, h, p, p1, constante, correction nodale]. Constantes : TICON-4 (CC BY 4.0). */
+const ONDES=[[2.0509,108.92,-2,2,0,0,0,1],[.7488,148.2,0,0,0,0,0,0],[.4169,90.56,-3,2,1,0,0,1],[.2136,145.8,0,2,0,0,0,2],[.0857,104.94,-4,4,0,0,0,1],[.0778,86.54,-3,4,-1,0,0,1],[.0639,102.88,-1,2,-1,0,180,1],[.0569,72.68,-4,2,2,0,0,1],[.0418,138.43,0,-1,0,1,0,0],[.0263,75.69,-1,0,1,0,180,1],[.0196,89.22,-5,4,1,0,0,1],[.0173,311.91,2,-2,0,0,0,1]];
+function mareeBrest(ms){
+  const j=ms/864e5-10957.5,R=Math.PI/180,s=218.3165+13.17639647*j,h=280.4661+.98564736*j,p=83.3532+.11140353*j,p1=282.94+.0000471*j,N=(125.0445-.05295377*j)*R,T=(ms/864e5%1)*720;
+  let z=0;
+  for(const [a,g,cs,ch,cp,c1,c0,n] of ONDES){
+    const f=n===1?1-.037*Math.cos(N):n===2?1.024+.286*Math.cos(N)+.008*Math.cos(2*N):1,u=n===1?-2.14*Math.sin(N):n===2?-17.74*Math.sin(N)+.68*Math.sin(2*N):0;
+    z+=a*f*Math.cos((T+cs*s+ch*h+cp*p+c1*p1+c0+u-g)*R);
+  }
+  return z;
+}
+/* Pleines mers d'une journée (heure du téléphone) et leur coefficient */
+function coefsOf(k){
+  const a=new Date(k+'T00:00').getTime(),b=new Date(shiftDay(k,1)+'T00:00').getTime(),q=6e5,out=[];
+  let x=mareeBrest(a-q),y=mareeBrest(a);
+  for(let t=a;t<b;t+=q){const w=mareeBrest(t+q);if(y>=x&&y>w)out.push(Math.round((y+(w-x)*(w-x)/(8*(2*y-x-w)))/3.07*100));x=y;y=w}
+  return out;
+}
+const mareeOk=()=>{const P=curPlace();return P.lat>43.2&&P.lat<51.3&&P.lon>-5.4&&P.lon<2.7&&(P.lat>46||P.lon<-.9)};
+function mareeHTML(s){
+  if(!mareeOk()||/^Hors littoral/.test(s.label||''))return '';
+  const a=coefsOf(today),b=coefsOf(shiftDay(today,1));if(!a.length)return '';
+  const f=Math.max(...a),g=Math.max(...b,0);
+  return '<span class="m" style="display:block">🌊 Marée : coef. <b>'+a.join(' / ')+'</b> '+(g>f?'↗':g<f?'↘':'→')+' · demain '+b.join(' / ')+'</span>';
+}
 function renderWx(){
   const el=$('#wx');
   if(tab!=='home'){el.innerHTML='';return}
@@ -927,7 +953,7 @@ function renderWx(){
   const old=(wx.at||'').slice(0,10)!==today,d=wx.at?new Date(wx.at):null;
   const when=d?d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):'';
   el.innerHTML='<div class="wx"><div class="wt">'+(wx.days?wx.days.filter(g=>g.d>=today).slice(0,2).map(g=>'<span style="flex:1;display:flex;align-items:center;gap:8px"><span class="wi">'+esc(g.wi)+'</span><span><b>'+esc(dayLbl(g.d))+'</b><span class="m" style="display:block">'+esc(g.lo)+'° / '+esc(g.hi)+'°</span><span class="m" style="display:block">'+esc(g.desc)+' · '+esc(g.rain)+' %</span></span></span>').join(''):'<span class="wi">'+esc(wx.wi||'')+'</span><span><b>'+esc(wx.temp)+'°</b> <span class="m">'+esc(wx.lo)+'° / '+esc(wx.hi)+'°</span><span class="m" style="display:block">'+esc(wx.desc||'')+'</span></span>')+'</div>'
-   +'<div class="wt"><span class="wi">🏄</span><span><b class="'+lv+'">'+esc(s.label||'')+'</b>'+(s.swellH!=null?'<span class="m" style="display:block">Houle '+esc(fr(s.swellH))+' m · période '+esc(s.swellT)+' s'+(s.swellDir!=null?' · '+arrow(s.swellDir)+' '+compass(s.swellDir)+' '+esc(s.swellDir)+'°':'')+'</span>':'')+(s.windKt!=null?'<span class="m" style="display:block">Vent '+esc(s.windKt)+' nœuds (rafales '+esc(s.gustKt)+')'+(s.windDir!=null?' · '+arrow(s.windDir)+' '+compass(s.windDir)+' '+esc(s.windDir)+'°':'')+'</span>':'')+'</span></div></div>'
+   +'<div class="wt"><span class="wi">🏄</span><span><b class="'+lv+'">'+esc(s.label||'')+'</b>'+(s.swellH!=null?'<span class="m" style="display:block">Houle '+esc(fr(s.swellH))+' m · période '+esc(s.swellT)+' s'+(s.swellDir!=null?' · '+arrow(s.swellDir)+' '+compass(s.swellDir)+' '+esc(s.swellDir)+'°':'')+'</span>':'')+(s.windKt!=null?'<span class="m" style="display:block">Vent '+esc(s.windKt)+' nœuds (rafales '+esc(s.gustKt)+')'+(s.windDir!=null?' · '+arrow(s.windDir)+' '+compass(s.windDir)+' '+esc(s.windDir)+'°':'')+'</span>':'')+mareeHTML(s)+'</span></div></div>'
    +'<div class="m wxat"'+(old?' style="color:#d98a00"':'')+'>'+(old?'Données du ':'Mis à jour le ')+esc(when)+(old?' – à actualiser':'')+' · '+esc(wx.place||'')+'</div>';
   if(!surfOn){const w=el.querySelectorAll('.wt');if(w[1])w[1].remove()}
 }
