@@ -172,7 +172,7 @@ select{min-height:48px}
 #sub{position:absolute;top:16px;right:16px;margin:0}
 #date{color:var(--tx);padding-right:40px;margin-bottom:12px;font-size:1.2rem;line-height:1.35}
 #date span{white-space:nowrap}
-#date small{display:inline-block;margin-left:2px;font-size:.9rem;font-weight:500;color:var(--mut);text-transform:none}
+#date small{display:inline-block;margin-left:2px;font-size:.9rem;font-weight:400;font-style:italic;color:var(--mut);text-transform:none}
 .calbar{margin-bottom:8px}
 .navb{border:0;background:none;color:var(--acc);font:inherit;font-size:1.6rem;line-height:1;padding:0 12px;cursor:pointer;min-height:40px}
 .cal.wk .cd{aspect-ratio:auto;height:52px}
@@ -681,7 +681,7 @@ function render(){
   persistLocal();
   safe(renderWx);safe(renderVac);
   const now=new Date();
-  $('#date').innerHTML='<span>'+esc(now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+'</span> <small>Fête : '+esc(feteOf(now))+'</small>';
+  $('#date').innerHTML='<span>'+esc(now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+'</span> <small>'+esc(feteOf(now))+'</small>';
   const onHome=tab==='home';$('#date').style.display=onHome?'':'none';$('#sub').style.display=onHome?'':'none';
   $('#sub').innerHTML=onHome?'<button id="cfg" class="gear" aria-label="Paramètres">⚙️</button>':'';
   const allToday=forDay(today),todays=allToday.filter(t=>t.kind!=='vac'&&t.kind!=='ferie'&&!t.virt),holi=allToday.filter(t=>t.kind==='ferie'||t.virt);
