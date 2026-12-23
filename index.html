@@ -274,6 +274,8 @@ select{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-
 .mnav{border-radius:16px;padding:5px 8px;margin-bottom:12px}.mnav .navb{color:var(--amb)}
 .fab{background:#f6b24f;color:#17405a}.seg{border-radius:14px}
 .nav{box-shadow:none}
+.avrow{gap:4px}.av{flex:1 0 58px;min-width:58px}
+.hrow.td .info{min-height:36px;cursor:pointer}.hrow.td.done .avs{opacity:.45}
 </style>
 <link rel="manifest" href="manifest.webmanifest?v=30">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -655,8 +657,8 @@ document.addEventListener('pointermove',e=>{
   const ok=x=>x&&x.classList.contains('swr')&&x.querySelector('.row[data-sw="td"]:not(.done)');
   for(let k=0;k<50;k++){
     const p=w.previousElementSibling,n=w.nextElementSibling;
-    if(ok(p)&&dy<0){const h=p.offsetHeight+6;if(dy<-h/2){w.parentNode.insertBefore(w,p);dg.y-=h;dy+=h;continue}}
-    if(ok(n)&&dy>0){const h=n.offsetHeight+6;if(dy>h/2){w.parentNode.insertBefore(n,w);dg.y+=h;dy-=h;continue}}
+    if(ok(p)&&dy<0){const h=p.offsetHeight;if(dy<-h/2){w.parentNode.insertBefore(w,p);dg.y-=h;dy+=h;continue}}
+    if(ok(n)&&dy>0){const h=n.offsetHeight;if(dy>h/2){w.parentNode.insertBefore(n,w);dg.y+=h;dy-=h;continue}}
     break}
   w.style.transform='translateY('+dy+'px)';
   if(e.clientY<70)window.scrollBy(0,-8);else if(e.clientY>innerHeight-150)window.scrollBy(0,8);
@@ -672,7 +674,7 @@ document.addEventListener('touchmove',e=>{if(dg)e.preventDefault()},{passive:fal
 document.addEventListener('contextmenu',e=>{if(tab==='todo'&&e.target.closest('.row[data-sw="td"]'))e.preventDefault()});
 async function todoPatchQ(id,data){try{await db.doc('todos/'+id).update(data)}catch(e){console.error(e)}}
 const todoSees=x=>todoWho===null||!(x.who||[]).length||x.who.some(i=>todoWho.includes(i));
-const todoAv=()=>'<div class="avrow"><button class="av'+(todoWho===null?' on':'')+'" data-twho="all"><span class="avall">👪</span><span>Tous</span></button>'+names.map((n,i)=>'<button class="av'+(todoWho!==null&&todoWho.includes(i)?' on':(todoWho!==null?' dim':''))+'" data-twho="'+i+'">'+ic(i)+'<span>'+esc(n)+'</span></button>').join('')+'</div>';
+const todoAv=()=>'<div class="avrow"><button class="av'+(todoWho===null?' on':'')+'" data-twho="all"><span class="avall">👪</span><span>Tous</span></button>'+ordre().map(i=>'<button class="av'+(todoWho!==null&&todoWho.includes(i)?' on':(todoWho!==null?' dim':''))+'" data-twho="'+i+'">'+ic(i)+'<span>'+esc(names[i])+'</span></button>').join('')+'</div>';
 /* Ordre d'affichage des membres : le même que la liste des icônes, puis les autres */
 const ordre=()=>{const rang=i=>{const p=LOOKS.indexOf(lookOf(i));return p<0?99:p};return names.map((_,i)=>i).sort((a,b)=>rang(a)-rang(b)||a-b)};
 const avMini=()=>'<span class="avm" role="group" aria-label="Filtrer par personne">'+ordre().map(i=>'<button class="'+(who!==null&&!who.includes(i)?'dim':'')+'" data-who="'+i+'" aria-pressed="'+(who!==null&&who.includes(i))+'" aria-label="'+esc(names[i])+'">'+ic(i)+'</button>').join('')+'</span>';
@@ -798,7 +800,7 @@ function render(){
   } else if(tab==='todo'){
     const vis=todos.filter(todoSees),o=vis.filter(x=>!x.done).sort((a,b)=>todoKey(a)-todoKey(b)),dn=vis.filter(x=>x.done);
     h='<div class="shh"><b>To-do</b></div>'+bandeau(o.length,'à faire',dn.length,vis.length,'faites')+(names.length?todoAv():'')
-     +o.concat(dn).map((x,i)=>{const bg=rowBg(x);return swWrap('<div class="row'+(x.done?' done':'')+(bg?' mc':'')+'"'+bg+' data-sw="td" data-id="'+x.id+'"><div class="info" data-tedit="'+x.id+'" style="cursor:pointer"><div class="t">'+esc(x.t)+'</div></div>'+'</div>',x.done)}).join('')
+     +o.concat(dn).map(x=>swWrap('<div class="row hrow td'+(x.done?' done':'')+'" data-sw="td" data-id="'+x.id+'"><div class="info" data-tedit="'+x.id+'"><span class="tt t">'+esc(x.t)+'</span>'+avs(x)+'</div></div>',x.done)).join('')
      +(!todos.length?'<div class="empty">Rien à faire 🎉<br>Touchez le bouton + pour ajouter une tâche.</div>':(!vis.length?'<div class="empty">Rien à faire pour cette sélection 🎉</div>':''))
      +(dn.length?'<button class="link" id="td-clear">Retirer les tâches terminées</button>':'');
   } else if(tab==='shop'){
