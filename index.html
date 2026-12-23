@@ -169,15 +169,13 @@ select{min-height:48px}
 @media (prefers-color-scheme:dark){html{background:#1d3a43}}
 
 /* ---- Design A : tableau de bord ---- */
-#sub{display:flex;justify-content:space-between;align-items:center;min-height:40px;margin:2px 0 8px}
-#date{color:var(--tx)}
-.greet{display:block;font-weight:700;font-size:1.05rem;margin-bottom:2px}
-.quote{flex:1;min-width:0;color:var(--tx);font-size:.98rem;line-height:1.4;padding:4px 0}
+#sub{display:flex;justify-content:flex-end;height:34px;margin:-35px 0 10px;pointer-events:none}
+#date{color:var(--tx);padding-right:44px}
 .calbar{margin-bottom:8px}
 .navb{border:0;background:none;color:var(--acc);font:inherit;font-size:1.6rem;line-height:1;padding:0 12px;cursor:pointer;min-height:40px}
 .cal.wk .cd{aspect-ratio:auto;height:52px}
 .surfbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px 12px;margin:12px 0}
-.gear{border:0;background:transparent;border-radius:50%;width:34px;height:34px;font-size:.95rem;box-shadow:none;opacity:.5;cursor:pointer;line-height:1}
+.gear{pointer-events:auto;border:0;background:transparent;border-radius:50%;width:34px;height:34px;font-size:.95rem;box-shadow:none;opacity:.5;cursor:pointer;line-height:1}
 .pinin{width:100%;font:inherit;font-size:1.6rem;letter-spacing:.5em;text-align:center;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--tx);margin-bottom:6px}
 .avrow{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 12px;margin-bottom:4px;-webkit-overflow-scrolling:touch}
 .av{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:var(--tx);font:inherit;font-size:.8rem;cursor:pointer;min-width:62px;padding:0;transition:opacity .2s}
@@ -638,11 +636,6 @@ const todoAv=()=>'<div class="avrow"><button class="av'+(todoWho===null?' on':''
 const avRow=()=>'<div class="avrow"><button class="av'+(who===null?' on':'')+'" data-who="all"><span class="avall">👪</span><span>Tous</span></button>'+names.map((n,i)=>'<button class="av'+(who!==null&&who.includes(i)?' on':(who!==null?' dim':''))+'" data-who="'+i+'">'+ic(i)+'<span>'+esc(n)+'</span></button>').join('')+'</div>';
 const dayTitle=k=>{const df=Math.round((new Date(k+'T12:00')-new Date(today+'T12:00'))/864e5);return df===0?'Aujourd’hui':df===1?'Demain':new Date(k+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})};
 function upcomingDays(n){const out=[];for(let i=0;i<n;i++){const d=new Date(today+'T12:00');d.setDate(d.getDate()+i);const k=key(d);if(forDay(k).some(t=>t.kind!=='vac'))out.push(k)}return out}
-const greetNow=()=>{const h=new Date().getHours();return h>=5&&h<12?'Bonne matinée':h>=12&&h<18?'Bon après-midi':'Bonsoir'};
-const DAYTINT=['255,154,107','224,86,143','31,138,135','96,165,250','167,139,250','245,185,66'];
-const dayTint=()=>DAYTINT[Math.floor(new Date(today+'T12:00')/864e5)%DAYTINT.length];
-const greetColor=()=>{const h=new Date().getHours();return h>=5&&h<12?'#d9622b':h>=12&&h<18?'#1f8a87':'#7a58d1'};
-const greetIco=()=>{const h=new Date().getHours();return h>=5&&h<12?'🌅':h>=12&&h<18?'☀️':'🌙'};
 let calView='week';
 const shiftDay=(k,n)=>{const d=new Date(k+'T12:00');d.setDate(d.getDate()+n);return key(d)};
 const weekStart=k=>shiftDay(k,-((new Date(k+'T12:00').getDay()+6)%7));
@@ -672,7 +665,7 @@ function render(){
   const now=new Date();
   $('#date').textContent=now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   const onHome=tab==='home';$('#date').style.display=onHome?'':'none';$('#sub').style.display=onHome?'':'none';
-  $('#sub').innerHTML=(tab==='home'?'<div class="quote"><b class="greet" style="color:'+greetColor()+'">'+greetIco()+' '+esc(greetNow())+'</b>'+'</div>':'')+(tab==='home'?'<button id="cfg" class="gear" aria-label="Paramètres">⚙️</button>':'');
+  $('#sub').innerHTML=onHome?'<button id="cfg" class="gear" aria-label="Paramètres">⚙️</button>':'';
   const allToday=forDay(today),todays=allToday.filter(t=>t.kind!=='vac'&&t.kind!=='ferie'&&!t.virt),holi=allToday.filter(t=>t.kind==='ferie'||t.virt);
   const left=todays.filter(t=>!(t.done||{})[today]).length;
   let b='';
