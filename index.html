@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Mifa</title>
 <style>
-:root{--surf:#cfe5fb;--surfl:#a9cdf0;--met:#ffdfc8;--metl:#f6c3a0;--wtm:#54524c;--ok:#0f6f3c;--moy:#8a5200;--dur:#b3211f;--case:rgba(255,255,255,.5);--casev:rgba(255,224,102,.38);--bg:#fbf3e4;--card:#fff;--tx:#22302f;--mut:#6b675d;--line:#eadfca;--acc:#17405a;--accfg:#fff;--hero:#17405a;--amb:#ffd38a;--dem:#ffe2bd;--deml:#8a4e10;--vacb:#fff0b8;--shopb:#dcefd6;
+:root{--surf:#cfe5fb;--surfl:#a9cdf0;--met:#ffdfc8;--metl:#f6c3a0;--wtm:#54524c;--ok:#0f6f3c;--moy:#8a5200;--dur:#b3211f;--case:rgba(255,255,255,.5);--casev:rgba(255,224,102,.38);--bg:#fbf3e4;--card:#fff;--tx:#22302f;--mut:#6b675d;--line:#eadfca;--acc:#17405a;--accfg:#fff;--hero:#17405a;--amb:#ffd38a;--dem:#fff;--deml:#17405a;--vacb:#fff0b8;--shopb:#dcefd6;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--surf:#1f3a55;--surfl:#30577c;--met:#4a3328;--metl:#6d4a38;--wtm:#c9c6bd;--ok:#6fd79b;--moy:#f2bb5c;--dur:#ff9a92;--case:rgba(255,255,255,.07);--casev:rgba(255,224,102,.17);--bg:#12202b;--card:#1c2e3b;--tx:#f1efe8;--mut:#a9b4ba;--line:#2e4454;--acc:#8cc4e8;--accfg:#0d1b26;--hero:#1d4b6b;--amb:#ffd38a;--dem:#46331f;--deml:#ffd38a;--vacb:#453c1c;--shopb:#24402f;color-scheme:dark}}
-:root[data-theme="dark"]{--surf:#1f3a55;--surfl:#30577c;--met:#4a3328;--metl:#6d4a38;--wtm:#c9c6bd;--ok:#6fd79b;--moy:#f2bb5c;--dur:#ff9a92;--case:rgba(255,255,255,.07);--casev:rgba(255,224,102,.17);--bg:#12202b;--card:#1c2e3b;--tx:#f1efe8;--mut:#a9b4ba;--line:#2e4454;--acc:#8cc4e8;--accfg:#0d1b26;--hero:#1d4b6b;--amb:#ffd38a;--dem:#46331f;--deml:#ffd38a;--vacb:#453c1c;--shopb:#24402f;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--surf:#1f3a55;--surfl:#30577c;--met:#4a3328;--metl:#6d4a38;--wtm:#c9c6bd;--ok:#6fd79b;--moy:#f2bb5c;--dur:#ff9a92;--case:rgba(255,255,255,.07);--casev:rgba(255,224,102,.17);--bg:#12202b;--card:#1c2e3b;--tx:#f1efe8;--mut:#a9b4ba;--line:#2e4454;--acc:#8cc4e8;--accfg:#0d1b26;--hero:#1d4b6b;--amb:#ffd38a;--dem:#1b3140;--deml:#9fd0f0;--vacb:#453c1c;--shopb:#24402f;color-scheme:dark}}
+:root[data-theme="dark"]{--surf:#1f3a55;--surfl:#30577c;--met:#4a3328;--metl:#6d4a38;--wtm:#c9c6bd;--ok:#6fd79b;--moy:#f2bb5c;--dur:#ff9a92;--case:rgba(255,255,255,.07);--casev:rgba(255,224,102,.17);--bg:#12202b;--card:#1c2e3b;--tx:#f1efe8;--mut:#a9b4ba;--line:#2e4454;--acc:#8cc4e8;--accfg:#0d1b26;--hero:#1d4b6b;--amb:#ffd38a;--dem:#1b3140;--deml:#9fd0f0;--vacb:#453c1c;--shopb:#24402f;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:96px;background:var(--bg)}
@@ -292,7 +292,7 @@ input.gros{width:100%;font-size:1.2rem;font-weight:600;padding:14px;border-radiu
 .hero .ck{width:30px;height:30px}.hbx .avs .ic svg{width:34px;height:34px}.hbx .avs .ic:only-child svg{width:42px;height:42px}
 .hbx .avs:has(.ic:nth-child(3)){max-width:58px;gap:2px}.hbx .avs:has(.ic:nth-child(3)) .ic{margin:0}.hbx .avs:has(.ic:nth-child(3)) .ic svg{width:27px;height:27px}
 .dem{margin:0 0 14px;padding:14px 16px;min-height:98px}.dt{margin-bottom:4px}.dt small{font-size:1.2rem;letter-spacing:-.01em}.dem>.m{padding:8px 0 2px;font-size:1.05rem;color:var(--tx);opacity:.75}
-.row.jl{border:0;border-radius:0;background:none;padding:8px 0;margin:0;gap:12px}.jl+.jl{border-top:1px solid rgba(138,78,16,.22)}.jl .info{display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer}
+.row.jl{border:0;border-radius:0;background:none;padding:8px 0;margin:0;gap:12px}.jl+.jl{border-top:1px solid var(--line)}.jl .info{display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer}
 .jl .hh{width:52px}.jl .hh.pt{color:var(--deml)}.jl .tt small{color:var(--tx)}.jl .tt small b{color:var(--deml)}.jl .ck{border-color:var(--deml)}.dem .jl .avs{max-width:56px;flex-wrap:wrap;justify-content:flex-end}.dem .jl .avs .ic+.ic{margin-left:-4px}.dem .avs .ic svg{width:28px;height:28px}
 </style>
 <link rel="manifest" href="manifest.webmanifest?v=30">
