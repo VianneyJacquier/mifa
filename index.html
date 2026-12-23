@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Mifa</title>
 <style>
-:root{--case:rgba(255,255,255,.5);--casev:rgba(255,224,102,.38);--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#74726b;--line:#e6e3da;--acc:#1f8a87;--accfg:#fff;
+:root{--surf:#cfe5fb;--surfl:#a9cdf0;--met:#ffdfc8;--metl:#f6c3a0;--wtm:#54524c;--ok:#0f6f3c;--moy:#8a5200;--dur:#b3211f;--case:rgba(255,255,255,.5);--casev:rgba(255,224,102,.38);--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#74726b;--line:#e6e3da;--acc:#1f8a87;--accfg:#fff;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--case:rgba(255,255,255,.07);--casev:rgba(255,224,102,.17);--bg:#171716;--card:#232321;--tx:#f1efe8;--mut:#a09d93;--line:#34332f;--acc:#5fb59d;--accfg:#10201b;color-scheme:dark}}
-:root[data-theme="dark"]{--case:rgba(255,255,255,.07);--casev:rgba(255,224,102,.17);--bg:#171716;--card:#232321;--tx:#f1efe8;--mut:#a09d93;--line:#34332f;--acc:#5fb59d;--accfg:#10201b;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--surf:#1f3a55;--surfl:#30577c;--met:#4a3328;--metl:#6d4a38;--wtm:#c9c6bd;--ok:#6fd79b;--moy:#f2bb5c;--dur:#ff9a92;--case:rgba(255,255,255,.07);--casev:rgba(255,224,102,.17);--bg:#171716;--card:#232321;--tx:#f1efe8;--mut:#a09d93;--line:#34332f;--acc:#5fb59d;--accfg:#10201b;color-scheme:dark}}
+:root[data-theme="dark"]{--surf:#1f3a55;--surfl:#30577c;--met:#4a3328;--metl:#6d4a38;--wtm:#c9c6bd;--ok:#6fd79b;--moy:#f2bb5c;--dur:#ff9a92;--case:rgba(255,255,255,.07);--casev:rgba(255,224,102,.17);--bg:#171716;--card:#232321;--tx:#f1efe8;--mut:#a09d93;--line:#34332f;--acc:#5fb59d;--accfg:#10201b;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:96px;background:linear-gradient(180deg,#fde4d6 0%,#fdf0dc 30%,#d8f0ee 68%,#bfe3ec 100%) fixed}
@@ -258,6 +258,8 @@ select{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-
 .bd{margin-left:auto;display:flex;gap:2px}.bd i{width:8px;height:8px;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.8)}
 .mt{display:block;border-radius:4px;padding:1px 3px;margin-top:2px;font-size:.65rem;font-weight:600;line-height:1.35;color:#1d1d1b;white-space:nowrap;overflow:hidden}
 .mj small{font-size:.65rem;color:var(--mut);padding-left:3px}
+.wt.surf{background:var(--surf);border-color:var(--surfl)}.wt.meteo{background:var(--met);border-color:var(--metl)}
+.wt.surf .m,.wt.meteo .m{color:var(--wtm)}.wt .lvl-good{color:var(--ok)}.wt .lvl-mid{color:var(--moy)}.wt .lvl-bad{color:var(--dur)}
 </style>
 <link rel="manifest" href="manifest.webmanifest?v=30">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -998,8 +1000,8 @@ function renderWx(){
   const s=wx.surf||{},lv={good:'lvl-good',mid:'lvl-mid',bad:'lvl-bad'}[s.level]||'';
   const old=(wx.at||'').slice(0,10)!==today,d=wx.at?new Date(wx.at):null;
   const when=d?d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):'';
-  el.innerHTML='<div class="wx"><div class="wt">'+(wx.days?wx.days.filter(g=>g.d>=today).slice(0,2).map(g=>'<span style="flex:1;display:flex;align-items:center;gap:8px"><span class="wi">'+esc(g.wi)+'</span><span><b>'+esc(dayLbl(g.d))+'</b><span class="m" style="display:block">'+esc(g.lo)+'° / '+esc(g.hi)+'°</span><span class="m" style="display:block">'+esc(g.desc)+' · '+esc(g.rain)+' %</span></span></span>').join(''):'<span class="wi">'+esc(wx.wi||'')+'</span><span><b>'+esc(wx.temp)+'°</b> <span class="m">'+esc(wx.lo)+'° / '+esc(wx.hi)+'°</span><span class="m" style="display:block">'+esc(wx.desc||'')+'</span></span>')+'</div>'
-   +'<div class="wt"><span class="wi">🏄</span><span><b class="'+lv+'">'+esc(s.label||'')+'</b>'+mareeHTML(s)+(s.swellH!=null?'<span class="m" style="display:block">Houle '+esc(fr(s.swellH))+' m · période '+esc(s.swellT)+' s'+(s.swellDir!=null?' · '+arrow(s.swellDir)+' '+compass(s.swellDir)+' '+esc(s.swellDir)+'°':'')+'</span>':'')+(s.windKt!=null?'<span class="m" style="display:block">Vent '+esc(s.windKt)+' nœuds (rafales '+esc(s.gustKt)+')'+(s.windDir!=null?' · '+arrow(s.windDir)+' '+compass(s.windDir)+' '+esc(s.windDir)+'°':'')+'</span>':'')+'</span></div></div>'
+  el.innerHTML='<div class="wx"><div class="wt meteo">'+(wx.days?wx.days.filter(g=>g.d>=today).slice(0,2).map(g=>'<span style="flex:1;display:flex;align-items:center;gap:8px"><span class="wi">'+esc(g.wi)+'</span><span><b>'+esc(dayLbl(g.d))+'</b><span class="m" style="display:block">'+esc(g.lo)+'° / '+esc(g.hi)+'°</span><span class="m" style="display:block">'+esc(g.desc)+' · '+esc(g.rain)+' %</span></span></span>').join(''):'<span class="wi">'+esc(wx.wi||'')+'</span><span><b>'+esc(wx.temp)+'°</b> <span class="m">'+esc(wx.lo)+'° / '+esc(wx.hi)+'°</span><span class="m" style="display:block">'+esc(wx.desc||'')+'</span></span>')+'</div>'
+   +'<div class="wt surf"><span class="wi">🏄</span><span><b class="'+lv+'">'+esc(s.label||'')+'</b>'+mareeHTML(s)+(s.swellH!=null?'<span class="m" style="display:block">Houle '+esc(fr(s.swellH))+' m · période '+esc(s.swellT)+' s'+(s.swellDir!=null?' · '+arrow(s.swellDir)+' '+compass(s.swellDir)+' '+esc(s.swellDir)+'°':'')+'</span>':'')+(s.windKt!=null?'<span class="m" style="display:block">Vent '+esc(s.windKt)+' nœuds (rafales '+esc(s.gustKt)+')'+(s.windDir!=null?' · '+arrow(s.windDir)+' '+compass(s.windDir)+' '+esc(s.windDir)+'°':'')+'</span>':'')+'</span></div></div>'
    +'<div class="m wxat"'+(old?' style="color:#d98a00"':'')+'>'+(old?'Données du ':'Mis à jour le ')+esc(when)+(old?' – à actualiser':'')+' · '+esc(wx.place||'')+'</div>';
   if(!surfOn){const w=el.querySelectorAll('.wt');if(w[1])w[1].remove()}
 }
