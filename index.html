@@ -279,6 +279,8 @@ select{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-
 .vband{background:var(--vacb);color:var(--tx);border-radius:7px;padding:4px 6px;font-size:.78rem;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hv{align-items:stretch}.vband.cg{background:var(--shopb);cursor:pointer;font-size:.7rem;padding:4px 2px}.vband.souhait{background:none;box-shadow:inset 0 0 0 1.5px var(--shopb);border-radius:7px}
 .vband.ens{background:var(--hero);color:var(--amb);grid-row:1}.vband.ens.souhait{background:none;color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}.mj.ens{border-bottom:4px solid #f0a02e}
+.mjl{display:flex;gap:11px;align-items:center;width:100%;text-align:left;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-left:5px solid #4f9d69;border-radius:12px;padding:9px 12px;margin-bottom:7px;cursor:pointer}.mjl.mod{border-left-color:#f0a02e}.mjl.del{border-left-color:#c0392b}.mjl small{display:block;color:var(--mut)}.mjl s{color:var(--mut)}
+.mjl i{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--mut);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:.85rem}.mjl.on i{background:var(--acc);border-color:var(--acc);color:var(--accfg)}.mjl:not(.on){opacity:.55}
 </style>
 <link rel="manifest" href="manifest.webmanifest?v=30">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -919,6 +921,13 @@ function drawPanel0(){
     $('#panel').innerHTML='<h2>📷 Lecture de l’image…</h2><div class="m">Claude cherche les événements. Cela prend quelques secondes.</div>';
     return;
   }
+  if(mode==='maj'){
+    const n=majL.filter(x=>x.on).length,j=k=>new Date(k+'T12:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}),q=t=>j(t.date)+(t.dateEnd&&t.dateEnd>t.date?' → '+j(t.dateEnd):'');
+    $('#panel').innerHTML='<h2>🔄 Mise à jour du planning</h2><div class="m" style="margin-bottom:10px">'+majOk+' événement'+(majOk>1?'s':'')+' déjà à jour. '+(majL.length?'Décochez ce que vous ne voulez pas changer.':'Rien à modifier ✅')+'</div>'
+     +majL.map((x,i)=>'<button class="mjl '+x.op+(x.on?' on':'')+'" data-mj="'+i+'" aria-pressed="'+x.on+'"><i>'+(x.on?'✓':'')+'</i><span><small>'+({add:'Ajouter',mod:'Modifier',del:'Supprimer'})[x.op]+' · '+esc(q(x.ap||x.av))+'</small>'+(x.op==='mod'?'<s>'+esc(x.av.t)+(q(x.av)!==q(x.ap)?' ('+esc(q(x.av))+')':'')+'</s> → ':'')+'<b>'+esc((x.ap||x.av).t)+'</b></span></button>').join('')
+     +(majL.length?'<div class="pfoot"><button class="go" id="maj-ok"'+(n?'':' disabled')+'>Appliquer '+n+' changement'+(n>1?'s':'')+'</button></div>':'')+'<button class="link" id="s-done" style="width:100%;text-align:center">'+(majL.length?'Annuler':'Fermer')+'</button>';
+    return;
+  }
   if(mode==='imgres'){
     const n=imgEvents.filter(x=>x.on).length;
     $('#panel').innerHTML='<h2>📷 Événements trouvés</h2>'
@@ -1177,6 +1186,8 @@ document.addEventListener('click',async e=>{
   if(el.id==='hd-none'){hdSel.clear();render();return}
   if(el.id==='hd-add'){const l=hist.filter(h=>hdSel.has(h.id));hdSel.clear();hdOpen=false;hdQ='';for(const h of l)await addFromHist(h);render();return}
   if(d.tck){const x=todos.find(y=>y.id===d.tck);if(x)todoPatch(x.id,{done:!x.done});return}
+  if(d.mj!==undefined){const x=majL[+d.mj];if(x){x.on=!x.on;const y=$('#panel').scrollTop;drawPanel();$('#panel').scrollTop=y}return}
+  if(el.id==='maj-ok'){await appliquerMaj();return}
   if(d.ie!==undefined){const x=imgEvents[+d.ie];if(x){x.on=!x.on;drawPanel()}return}
   if(d.sck){const s=shop.find(x=>x.id===d.sck);if(!s)return;const v=!s.done,id=s.id;shopPatch(id,{done:v});swToast((v?'✓ ':'↩ ')+esc(s.t)+(v?' dans le panier':' remis dans la liste'),()=>{if(shop.some(x=>x.id===id))shopPatch(id,{done:!v})});return}
   if(d.cview){if(d.cview!==calView){if(d.cview==='week'){const shown=firstOfMonth(mOff);if(selDay.slice(0,7)!==shown.slice(0,7))selDay=mOff===0?today:shown}else{mOff=monthOffOf(selDay)}calView=d.cview;pickedDay=null;render()}return}
@@ -1434,7 +1445,7 @@ function importBackup(file){
 }
 /* import d'un calendrier .ics : les événements passent par l'écran de validation avant d'être ajoutés */
 function parseIcs(txt){
-  const un=s=>s.replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').trim(),out=[];let c=null,sub=0,cal='';
+  const un=s=>s.replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').trim(),out=[];let c=null,sub=0,cal='',gere=null,per=null;
   const when=v=>{
     const m=v.match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)\d{0,2}(Z)?)?/);if(!m)return null;
     if(m[6]){const d=new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5]));return {k:key(d),h:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}}
@@ -1444,6 +1455,8 @@ function parseIcs(txt){
     const m=l.match(/^([A-Za-z-]+)((?:;[^:"]*(?:"[^"]*"[^:"]*)*)?):(.*)$/);if(!m)continue;
     const n=m[1].toUpperCase(),v=m[3];
     if(n==='X-WR-CALNAME')cal=un(v);
+    else if(n==='X-MIFA-GERE')gere=un(v).split(',').map(x=>nrm(x).trim()).filter(Boolean);
+    else if(n==='X-MIFA-PERIODE')per=v.trim().split('/').map(x=>x.slice(0,4)+'-'+x.slice(4,6)+'-'+x.slice(6,8));
     else if(n==='BEGIN'){if(v==='VEVENT'){c={};sub=0}else if(c)sub++}
     else if(n==='END'&&c){
       if(v!=='VEVENT'){sub--;continue}
@@ -1457,7 +1470,32 @@ function parseIcs(txt){
     }
     else if(c&&!sub){if(n==='SUMMARY')c.t=un(v);else if(n==='LOCATION')c.p=un(v);else if(n==='DESCRIPTION')c.n=un(v).slice(0,300);else if(n==='DTSTART')c.s=when(v);else if(n==='DTEND')c.e=when(v);else if(n==='RRULE')c.r=1;else if(n==='STATUS'&&v==='CANCELLED')c.x=1}
   }
-  return {cal,ev:out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)};
+  return {cal,gere,per,ev:out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)};
+}
+/* Mise à jour d'un planning : compare le fichier à l'agenda et propose les écarts, sans rien changer avant validation.
+   Ne regarde que les événements d'une journée ou plus, non répétés, de la personne concernée, dont le titre commence par un des mots gérés. */
+let majL=[],majOk=0;
+function comparer(d){
+  const w=[...form.who];if(!w.length){cfgMsg='Personne concernée introuvable : le nom du calendrier doit contenir un prénom de la famille.';mode='cfg';drawPanel();return}
+  const fin=t=>t.dateEnd&&t.dateEnd>t.date?t.dateEnd:t.date,meme=(a,b)=>a.t.trim()===b.t.trim()&&a.date===b.date&&fin(a)===fin(b);
+  const reste=tasks.filter(t=>t.kind!=='vac'&&!t.time&&(t.rep||'once')==='once'&&fin(t)>=d.per[0]&&t.date<=d.per[1]&&(!(t.who||[]).length||(t.who.length===w.length&&w.every(i=>t.who.includes(i))))&&d.gere.some(g=>nrm(t.t).trim().startsWith(g)));
+  const neuf=[];majOk=0;majL=[];
+  for(const e of d.ev){const i=reste.findIndex(t=>meme(t,e));if(i>=0){reste.splice(i,1);majOk++}else neuf.push(e)}
+  for(const e of neuf){
+    const i=reste.findIndex(t=>t.date<=fin(e)&&fin(t)>=e.date);
+    if(i>=0)majL.push({op:'mod',av:reste.splice(i,1)[0],ap:e,on:true});else majL.push({op:'add',ap:e,on:true});
+  }
+  for(const t of reste)majL.push({op:'del',av:t,on:true});
+  majL.sort((a,b)=>(a.ap||a.av).date<(b.ap||b.av).date?-1:1);mode='maj';drawPanel();$('#panel').scrollTop=0;
+}
+async function appliquerMaj(){
+  const l=majL.filter(x=>x.on),w=[...form.who];closeSheet();
+  for(const x of l){
+    if(x.op==='add')await save({t:x.ap.t,kind:'rdv',ev:true,who:w,rep:'once',days:[],date:x.ap.date,dateEnd:x.ap.dateEnd||'',time:'',end:'',place:'',note:'',done:{}});
+    else if(x.op==='mod')await patch(x.av.id,{t:x.ap.t,date:x.ap.date,dateEnd:x.ap.dateEnd||''});
+    else await remove(x.av.id);
+  }
+  tab='month';render();
 }
 function importIcs(file){
   const r=new FileReader();
@@ -1466,6 +1504,7 @@ function importIcs(file){
     if(!d.ev.length){cfgMsg='Aucun événement trouvé : choisissez un fichier calendrier (.ics).';drawPanel();return}
     resetForm();editId=null;fromPick=false;imgErr='';imgEvents=d.ev;
     const w=nrm(d.cal).split(/[^a-z0-9]+/);form.who=names.map((n,i)=>w.includes(nrm(n).trim())?i:-1).filter(i=>i>=0);
+    if(d.gere&&d.per){comparer(d);return}
     mode='imgres';drawPanel();$('#panel').scrollTop=0;
   };
   r.readAsText(file);
