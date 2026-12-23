@@ -276,6 +276,7 @@ select{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-
 .nav{box-shadow:none}
 .avrow{gap:4px}.av{flex:1 0 58px;min-width:58px}
 .hrow.td .info{min-height:36px;cursor:pointer}.hrow.td.done .avs{opacity:.45}
+.vband{grid-row:1;background:var(--vacb);color:var(--tx);border-radius:7px;padding:4px 6px;font-size:.78rem;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <link rel="manifest" href="manifest.webmanifest?v=30">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -733,7 +734,10 @@ function weekHTML(days){
   let h='<div class="hw"><div class="hr hd1"><span></span>'+J.map(({k,vl})=>{const mk=markOf(vl.filter(t=>t.kind!=='anniv'),k);
     return '<button class="pj'+(k===today?' td':'')+(k===pickedDay?' sel':'')+'" data-day="'+k+'" aria-label="'+esc(dayTitle(k))+'"><small>'+DAYS[jourSem(k)]+'</small><b>'+(+k.slice(8))+'</b><span>'+vl.filter(t=>t.kind==='bac').map(t=>t.ico).join('')+mk+'</span></button>'}).join('')+'</div>';
   if(pickedDay)h+='<div class="pdet">'+detailJour(pickedDay)+'</div>';
-  if(J.some(j=>j.jour.length))h+='<div class="hr hj"><span>Jour</span>'+J.map(j=>'<div>'+j.jour.map(t=>carte(t,j.k,'')).join('')+'</div>').join('')+'</div>';
+  // vacances scolaires : un bandeau sur les jours concernés
+  const va=J.map((j,i)=>({i,v:j.vl.find(t=>t.kind==='vac')})).filter(x=>x.v),per=[...new Set(va.map(x=>x.v.id))];
+  if(per.length)h+='<div class="hr hj hv"><span>Jour</span>'+per.map(id=>{const l=va.filter(x=>x.v.id===id);return '<div class="vband" style="grid-column:'+(l[0].i+2)+'/'+(l[l.length-1].i+3)+'">🏖️ '+esc(l.length>2?l[0].v.t:'Vacances')+'</div>'}).join('')+'</div>';
+  if(J.some(j=>j.jour.length))h+='<div class="hr hj"><span>'+(per.length?'':'Jour')+'</span>'+J.map(j=>'<div>'+j.jour.map(t=>carte(t,j.k,'')).join('')+'</div>').join('')+'</div>';
   const now=new Date(),mn=now.getHours()*60+now.getMinutes(),y=m=>(m-h0*60)*HPX/60;
   h+='<div class="hr hg" style="height:'+(h1-h0)*HPX+'px"><div class="hx">'+Array.from({length:h1-h0},(_,i)=>'<span style="top:'+i*HPX+'px">'+(h0+i)+'h</span>').join('')+'</div>'
    +J.map(j=>'<div class="hc'+(j.vl.some(t=>t.kind==='vac')?' vac':'')+(j.k===today?' td':'')+'">'
@@ -981,9 +985,9 @@ const duree=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padSta
 function laSuite(){
   const n=new Date(),mn=n.getHours()*60+n.getMinutes(),ok=k=>evDuJour(k).filter(t=>t.kind!=='ferie'&&isOpen(t,k)),l=ok(today);
   const e=placer(l.filter(t=>!surJournee(t))).find(x=>x.b>mn);
-  if(e)return {t:e.t,k:today,lab:e.a<=mn?'En ce moment':'La suite · dans '+duree(e.a-mn)};
+  if(e)return {t:e.t,k:today,lab:e.a<=mn?'En ce moment':'Dans '+duree(e.a-mn)};
   const j=l.find(surJournee);if(j)return {t:j,k:today,lab:'Aujourd’hui'};
-  for(let i=1;i<=60;i++){const k=shiftDay(today,i),t=ok(k)[0];if(t)return {t,k,lab:'La suite · '+dayTitle(k)}}
+  for(let i=1;i<=60;i++){const k=shiftDay(today,i),t=ok(k)[0];if(t)return {t,k,lab:dayTitle(k)}}
   return null;
 }
 const infoDe=(t,k)=>' data-info="'+t.id+'" data-k="'+k+'"';
@@ -1000,7 +1004,7 @@ function renderHome(){
   if(S){
     const t=S.t,row='<div class="row hero"'+(t.virt?'':' data-sw="ev" data-id="'+t.id+'" data-k="'+S.k+'"')+'><div class="info"'+infoDe(t,S.k)+'><small>'+esc(S.lab)+'</small><div class="hbx"><div class="hw1">'+(t.time?'<b>'+esc(t.time)+(t.end?'<i> – '+esc(t.end)+'</i>':'')+'</b>':'')+'<span>'+(t.ico||'')+' '+esc(t.t)+'</span>'+(t.place?'<em>'+esc(t.place)+'</em>':'')+'</div>'+avs(t)+'</div></div></div>';
     h+=t.virt?row:swWrap(row,false);
-  }else h+='<div class="row hero"><div class="info"><small>La suite</small><div class="hbx"><div class="hw1"><span>Rien de prévu</span><em>Touchez + pour ajouter un événement</em></div></div></div></div>';
+  }else h+='<div class="row hero"><div class="info"><small>À venir</small><div class="hbx"><div class="hw1"><span>Rien de prévu</span><em>Touchez + pour ajouter un événement</em></div></div></div></div>';
   if(!S||S.k!==today)h+='<div class="day">Aujourd’hui</div>'+(jour.some(t=>isOpen(t,today))?'':'<div class="m libre">'+(jour.length?'Tout est fait ✅':'Journée libre ☀️')+'</div>');
   h+=l.map(t=>homeRow(t,today)).join('');
   const w=wx&&wx.days&&wx.days.find(g=>g.d===tmr);
