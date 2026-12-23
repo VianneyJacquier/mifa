@@ -276,7 +276,8 @@ select{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-
 .nav{box-shadow:none}
 .avrow{gap:4px}.av{flex:1 0 58px;min-width:58px}
 .hrow.td .info{min-height:36px;cursor:pointer}.hrow.td.done .avs{opacity:.45}
-.vband{grid-row:1;background:var(--vacb);color:var(--tx);border-radius:7px;padding:4px 6px;font-size:.78rem;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vband{background:var(--vacb);color:var(--tx);border-radius:7px;padding:4px 6px;font-size:.78rem;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hv{align-items:stretch}.vband.cg{background:var(--shopb);cursor:pointer;font-size:.7rem;padding:4px 2px}.vband.souhait{background:none;box-shadow:inset 0 0 0 1.5px var(--shopb);border-radius:7px}
 </style>
 <link rel="manifest" href="manifest.webmanifest?v=30">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -616,7 +617,10 @@ const isOpen=(t,k)=>!(t.done||{})[k]&&!(t.kind==='bac'&&k<today);
 const whoLabel=t=>(t.who&&t.who.length)?t.who.map(i=>ic(i)+esc(names[i])).join(' '):'Toute la famille';
 
 /* ---------- rendu ---------- */
-const evIco=t=>t.ico||(t.kind==='anniv'?'🎂':'');
+/* Jour de congé : case cochée ou décochée dans la fiche, sinon reconnu au titre (CP, RTT, APLD, congé, « Vacances… ») s'il n'a pas d'heure */
+const congeAuto=t=>!t.time&&/\b(cp|rtt|apld|conges?)\b|^\s*vacances\b/.test(nrm(t.t||''));
+const estConge=t=>!t.virt&&t.kind!=='ferie'&&(typeof t.conge==='boolean'?t.conge:congeAuto(t));
+const evIco=t=>t.ico||(t.kind==='anniv'?'🎂':estConge(t)?'🌴':'');
 function rowBg(t){const w=(t.who||[]).filter(i=>i>=0&&i<names.length);if(!w.length)return '';return ' style="background:'+(w.length===1?colorOf(w[0]):'linear-gradient(100deg,'+w.map(colorOf).join(',')+')')+'"'}
 function swWrap(row,done){return '<div class="swr"><div class="swbg">'+(done?'↩ À refaire':'✓ Fait')+'</div>'+row+'</div>'}
 function rowHTML(t,k){
@@ -727,17 +731,23 @@ function placer(l){
 }
 const bandeau=(n,lab,fait,tot,mot)=>'<div class="bandeau"><div><b>'+n+'</b><span>'+lab+'</span>'+(tot?'<em>'+fait+' / '+tot+' '+mot+'</em>':'')+'</div>'+(tot?'<div class="bar2"><i style="width:'+(100*fait/tot)+'%"></i></div>':'')+'</div>';
 function weekHTML(days){
-  const O=ordre(),J=days.map(k=>{const vl=forDay(k),l=evDuJour(k);return {k,vl,jour:l.filter(surJournee),ev:placer(l.filter(t=>!surJournee(t)))}});
+  const O=ordre(),J=days.map(k=>{const vl=forDay(k),l=evDuJour(k).filter(t=>!estConge(t));return {k,vl,jour:l.filter(surJournee),ev:placer(l.filter(t=>!surJournee(t)))}});
   const tous=J.flatMap(j=>j.ev),h0=Math.min(7,...tous.map(e=>Math.floor(e.a/60))),h1=Math.max(22,...tous.map(e=>Math.ceil(e.b/60)));
   const carte=(t,k,st,sup)=>{const w=O.filter(i=>(t.who||[]).includes(i)),fixe=t.virt||t.kind==='ferie';
     return '<div class="he'+((t.done||{})[k]?' fini':'')+(w.length?'':' tous')+'"'+(fixe?'':' role="button" tabindex="0"')+' data-info="'+t.id+'" data-k="'+k+'" aria-label="'+esc((t.time?t.time+' ':'')+titre(t))+'" style="'+(w.length?'background:'+fondDe(w)+';':'')+st+'">'+(sup||'')+(evIco(t)?evIco(t)+' ':'')+esc(titre(t,1))+'</div>'};
   let h='<div class="hw"><div class="hr hd1"><span></span>'+J.map(({k,vl})=>{const mk=markOf(vl.filter(t=>t.kind!=='anniv'),k);
     return '<button class="pj'+(k===today?' td':'')+(k===pickedDay?' sel':'')+'" data-day="'+k+'" aria-label="'+esc(dayTitle(k))+'"><small>'+DAYS[jourSem(k)]+'</small><b>'+(+k.slice(8))+'</b><span>'+vl.filter(t=>t.kind==='bac').map(t=>t.ico).join('')+mk+'</span></button>'}).join('')+'</div>';
   if(pickedDay)h+='<div class="pdet">'+detailJour(pickedDay)+'</div>';
-  // vacances scolaires : un bandeau sur les jours concernés
-  const va=J.map((j,i)=>({i,v:j.vl.find(t=>t.kind==='vac')})).filter(x=>x.v),per=[...new Set(va.map(x=>x.v.id))];
-  if(per.length)h+='<div class="hr hj hv"><span>Jour</span>'+per.map(id=>{const l=va.filter(x=>x.v.id===id);return '<div class="vband" style="grid-column:'+(l[0].i+2)+'/'+(l[l.length-1].i+3)+'">🏖️ '+esc(l.length>2?l[0].v.t:'Vacances')+'</div>'}).join('')+'</div>';
-  if(J.some(j=>j.jour.length))h+='<div class="hr hj"><span>'+(per.length?'':'Jour')+'</span>'+J.map(j=>'<div>'+j.jour.map(t=>carte(t,j.k,'')).join('')+'</div>').join('')+'</div>';
+  // bandeaux : vacances scolaires et congés, sur les jours concernés
+  const barres=[],libre=[];
+  const bande=(id,t,cls)=>{let deb=-1;J.forEach((j,i)=>{const la=j.vl.some(x=>x.id===id);if(la&&deb<0)deb=i;if(deb>=0&&(!la||i===6)){barres.push({t,cls,a:deb,b:la?i:i-1});deb=-1}})};
+  const vus=new Set();J.forEach(j=>j.vl.forEach(t=>{if(vus.has(t.id))return;if(t.kind==='vac'){vus.add(t.id);bande(t.id,t,'')}else if(estConge(t)){vus.add(t.id);bande(t.id,t,' cg')}}));
+  barres.sort((x,y)=>(x.cls?1:0)-(y.cls?1:0)||x.a-y.a);
+  if(barres.length)h+='<div class="hr hj hv"><span>Jour</span>'+barres.map(({t,cls,a,b})=>{
+    let l=0;while((libre[l]||[]).some(([x,y])=>x<=b&&y>=a))l++;(libre[l]=libre[l]||[]).push([a,b]);
+    const n=b-a+1,k=J[a].k,souhait=/souhait/i.test(t.t);
+    return '<div class="vband'+cls+(souhait?' souhait':'')+((t.done||{})[k]?' fini':'')+'"'+(cls?' role="button" tabindex="0" data-info="'+t.id+'" data-k="'+k+'" aria-label="Congé : '+esc(t.t)+'"':'')+' style="grid-row:'+(l+1)+';grid-column:'+(a+2)+'/'+(b+3)+'">'+(cls?(n>1?'🌴 ':'')+esc(n>2?t.t:t.t.replace(/\s*\(souhait\)/i,' ?')):'🏖️ '+esc(n>2?t.t:'Vacances'))+'</div>'}).join('')+'</div>';
+  if(J.some(j=>j.jour.length))h+='<div class="hr hj"><span>'+(barres.length?'':'Jour')+'</span>'+J.map(j=>'<div>'+j.jour.map(t=>carte(t,j.k,'')).join('')+'</div>').join('')+'</div>';
   const now=new Date(),mn=now.getHours()*60+now.getMinutes(),y=m=>(m-h0*60)*HPX/60;
   h+='<div class="hr hg" style="height:'+(h1-h0)*HPX+'px"><div class="hx">'+Array.from({length:h1-h0},(_,i)=>'<span style="top:'+i*HPX+'px">'+(h0+i)+'h</span>').join('')+'</div>'
    +J.map(j=>'<div class="hc'+(j.vl.some(t=>t.kind==='vac')?' vac':'')+(j.k===today?' td':'')+'">'
@@ -957,7 +967,8 @@ function drawPanel0(){
      +'<div class="fcard">'
      +'<div class="two"><div><label>'+(once?'Date':'Date de début')+'</label><input type="date" id="f-d" value="'+f.date+'"></div>'
      +(once?'<div><label>Fin (plusieurs jours)</label><input type="date" id="f-de" value="'+(f.dateEnd||'')+'" min="'+f.date+'"></div>':'<div><label>Jusqu’au (facultatif)</label><input type="date" id="f-u" value="'+f.until+'"></div>')+'</div>'
-     +'<div class="two"><div><label>Début</label><input type="time" id="f-h" value="'+f.time+'"></div><div><label>Fin (facultatif)</label><input type="time" id="f-e" value="'+f.end+'"></div></div></div>'
+     +'<div class="two"><div><label>Début</label><input type="time" id="f-h" value="'+f.time+'"></div><div><label>Fin (facultatif)</label><input type="time" id="f-e" value="'+f.end+'"></div></div>'
+     +'<label class="chk" style="margin:12px 0 2px"><input type="checkbox" id="f-cg"'+(estConge(f)?' checked':'')+'> 🌴 Jour de congé</label></div>'
      +'<div class="fcard"><label>Répétition</label>'+seg('data-rep',[['once','Une fois'],['weekly','Semaine'],['monthly','Mois'],['yearly','Année']],segVal)
      +'<select id="f-rep" style="margin-top:8px"><option value=""'+(segVal?'':' selected')+' disabled>Autre fréquence…</option>'+[['daily','Chaque jour'],['biweekly','Quinzaine'],['quarterly','Trimestre'],['semiannual','Semestre']].map(([k,l])=>'<option value="'+k+'"'+(f.rep===k?' selected':'')+'>'+l+'</option>').join('')+'</select>'
      +(rw?'<div class="chips" style="margin:10px 0 0">'+ORDER.map(i=>'<button class="chip'+(f.days.includes(i)?' on':'')+'" data-fd="'+i+'">'+DAYS[i]+'</button>').join('')+'</div>':'')
@@ -983,7 +994,7 @@ const avs=t=>{const w=ordre().filter(i=>(t.who||[]).includes(i));return '<span c
 const duree=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'');
 /* Prochain événement : d'abord ceux d'aujourd'hui qui ne sont pas passés, sinon le premier des 60 jours suivants */
 function laSuite(){
-  const n=new Date(),mn=n.getHours()*60+n.getMinutes(),ok=k=>evDuJour(k).filter(t=>t.kind!=='ferie'&&isOpen(t,k)),l=ok(today);
+  const n=new Date(),mn=n.getHours()*60+n.getMinutes(),ok=k=>evDuJour(k).filter(t=>t.kind!=='ferie'&&!estConge(t)&&isOpen(t,k)),l=ok(today);
   const e=placer(l.filter(t=>!surJournee(t))).find(x=>x.b>mn);
   if(e)return {t:e.t,k:today,lab:e.a<=mn?'En ce moment':'Dans '+duree(e.a-mn)};
   const j=l.find(surJournee);if(j)return {t:j,k:today,lab:'Aujourd’hui'};
@@ -994,7 +1005,7 @@ const infoDe=(t,k)=>' data-info="'+t.id+'" data-k="'+k+'"';
 function homeRow(t,k){
   const bac=t.kind==='bac',[ti,su]=bac?t.t.split(' · '):[t.t,t.place||''],fixe=t.virt||t.kind==='ferie',mn=minDe(t.time),n=new Date();
   const passe=k===today&&mn!==null&&!surJournee(t)&&(minDe(t.end)||mn+60)<=n.getHours()*60+n.getMinutes();
-  const row='<div class="row hrow'+(passe?' passe':'')+'"'+(fixe?'':' data-sw="ev" data-id="'+t.id+'" data-k="'+k+'"')+'><div class="info"'+infoDe(t,k)+'><b class="hh'+(t.time?'':' pt')+'">'+(t.time?esc(t.time):bac?'19 h':'Jour')+'</b><span class="tt">'+esc(ti)+(su?'<small>'+(bac?'à sortir ':'')+esc(su)+'</small>':'')+'</span>'+(fixe&&t.ico?'<span class="gi">'+t.ico+'</span>':avs(t))+'</div></div>';
+  const row='<div class="row hrow'+(passe?' passe':'')+'"'+(fixe?'':' data-sw="ev" data-id="'+t.id+'" data-k="'+k+'"')+'><div class="info"'+infoDe(t,k)+'><b class="hh'+(t.time?'':' pt')+'">'+(t.time?esc(t.time):bac?'19 h':'Jour')+'</b><span class="tt">'+(estConge(t)?'🌴 ':'')+esc(ti)+(su?'<small>'+(bac?'à sortir ':'')+esc(su)+'</small>':'')+'</span>'+(fixe&&t.ico?'<span class="gi">'+t.ico+'</span>':avs(t))+'</div></div>';
   return fixe?row:swWrap(row,false);
 }
 function renderHome(){
@@ -1008,7 +1019,7 @@ function renderHome(){
   if(!S||S.k!==today)h+='<div class="day">Aujourd’hui</div>'+(jour.some(t=>isOpen(t,today))?'':'<div class="m libre">'+(jour.length?'Tout est fait ✅':'Journée libre ☀️')+'</div>');
   h+=l.map(t=>homeRow(t,today)).join('');
   const w=wx&&wx.days&&wx.days.find(g=>g.d===tmr);
-  h+='<div class="dem"><div class="dt"><small>Demain</small>'+(w?'<span>'+esc(w.wi)+' '+esc(w.lo)+'° / '+esc(w.hi)+'°</span>':'')+'</div>'+(d.map(t=>'<div class="dl"'+infoDe(t,tmr)+'>'+(t.time?'<b>'+esc(t.time)+'</b>':'')+(t.virt||t.kind==='ferie'?'<span class="gi">'+(t.ico||'')+'</span>':'')+'<span class="tt">'+esc(t.t)+'</span>'+(t.kind==='bac'?'':avs(t))+'</div>').join('')||'<div class="dl m">'+(S&&S.k===tmr?'Rien d’autre de prévu':'Rien de prévu')+'</div>')+'</div>';
+  h+='<div class="dem"><div class="dt"><small>Demain</small>'+(w?'<span>'+esc(w.wi)+' '+esc(w.lo)+'° / '+esc(w.hi)+'°</span>':'')+'</div>'+(d.map(t=>'<div class="dl"'+infoDe(t,tmr)+'>'+(t.time?'<b>'+esc(t.time)+'</b>':'')+(t.virt||t.kind==='ferie'?'<span class="gi">'+(t.ico||'')+'</span>':'')+'<span class="tt">'+(estConge(t)?'🌴 ':'')+esc(t.t)+'</span>'+(t.kind==='bac'?'':avs(t))+'</div>').join('')||'<div class="dl m">'+(S&&S.k===tmr?'Rien d’autre de prévu':'Rien de prévu')+'</div>')+'</div>';
   // tuiles
   const c=wx&&wx.days&&wx.days.find(g=>g.d===today),su=(wx&&wx.surf)||{},ma=mareeData(su),reste=shop.filter(x=>!x.done).length,af=todos.filter(x=>!x.done).length,v=vacances();
   const tu=(id,at,ico,b,sub,cls)=>'<button class="tu '+cls+(id&&homeOpen===id?' on':'')+'" '+at+(id?' aria-expanded="'+(homeOpen===id)+'"':'')+'><i>'+ico+'</i><b>'+b+'</b><small>'+sub+'</small></button>';
@@ -1118,11 +1129,12 @@ document.addEventListener('click',async e=>{
     }
     closeSheet();render();return;
   }
-  if(el.id==='d-edit'){const t=tasks.find(x=>x.id===detailId);if(!t)return;form={t:t.t,kind:t.kind||'task',who:[...(t.who||[])],rep:t.rep||'once',days:[...(t.days||[])],date:t.date,time:t.time||'',end:t.end||'',place:t.place||'',note:t.note||'',until:t.until||'',dateEnd:t.dateEnd||''};editId=t.id;fromPick=false;openSheet('ev');return}
+  if(el.id==='d-edit'){const t=tasks.find(x=>x.id===detailId);if(!t)return;form={t:t.t,kind:t.kind||'task',who:[...(t.who||[])],rep:t.rep||'once',days:[...(t.days||[])],date:t.date,time:t.time||'',end:t.end||'',place:t.place||'',note:t.note||'',until:t.until||'',dateEnd:t.dateEnd||'',conge:t.conge};editId=t.id;fromPick=false;openSheet('ev');return}
   if(el.id==='d-done'){const id=detailId,k=detailK;closeSheet();const v=swToggle('ev',id,k);if(v!==null)swToast(v?'✓ Marqué comme fait':'↩ Remis à faire',()=>swToggle('ev',id,k));return}
   if(el.id==='d-del'){if(!dstep){dstep=1;drawPanel()}else{const id=detailId;closeSheet();await remove(id)}return}
   if(el.id==='ev-ok'){
     const o={t:form.t.trim(),kind:form.kind,ev:true,who:form.who,rep:form.rep,days:(form.rep==='weekly'||form.rep==='biweekly')?form.days:[],until:form.rep==='once'?'':form.until,dateEnd:(form.rep==='once'&&form.dateEnd&&form.dateEnd>(form.date||today))?form.dateEnd:'',date:form.date||today,time:form.time,end:form.end,place:form.place.trim(),note:form.note.trim(),done:{}};
+    if(typeof form.conge==='boolean')o.conge=form.conge;
     const eid=editId;closeSheet();if(eid){delete o.done;delete o.ev;await patch(eid,o)}else await save(o);return;
   }
   if(el.id==='sback'){if(fromPick&&mode!=='pick'){mode='pick';drawPanel()}else closeSheet();return}
@@ -1181,10 +1193,11 @@ document.addEventListener('input',e=>{
   if(['pin-in','pin-new'].includes(e.target.id)){e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);pinTyped=e.target.value;return}
   if(e.target.dataset&&e.target.dataset.cfgbd!==undefined){cfgBd[+e.target.dataset.cfgbd]=e.target.value;return}
   const m={'f-t':'t','f-d':'date','f-h':'time','f-e':'end','f-p':'place','f-n':'note','f-u':'until','f-de':'dateEnd','t-in':'t'}[e.target.id];
-  if(m){form[m]=e.target.value;updPreview();const c=$('#ev-ok');if(c)c.disabled=!(form.t.trim()&&((form.rep!=='weekly'&&form.rep!=='biweekly')||form.days.length))}
+  if(m){form[m]=e.target.value;updPreview();const cg=$('#f-cg');if(cg)cg.checked=estConge(form);const c=$('#ev-ok');if(c)c.disabled=!(form.t.trim()&&((form.rep!=='weekly'&&form.rep!=='biweekly')||form.days.length))}
 });
 
 document.addEventListener('change',e=>{
+  if(e.target.id==='f-cg'){form.conge=e.target.checked;return}
   if(e.target.id==='cfg-surf'){cfgSurf=e.target.checked;return}
   if(e.target.id==='f-rep'){
     form.rep=e.target.value;
