@@ -278,6 +278,7 @@ select{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-
 .hrow.td .info{min-height:36px;cursor:pointer}.hrow.td.done .avs{opacity:.45}
 .vband{background:var(--vacb);color:var(--tx);border-radius:7px;padding:4px 6px;font-size:.78rem;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hv{align-items:stretch}.vband.cg{background:var(--shopb);cursor:pointer;font-size:.7rem;padding:4px 2px}.vband.souhait{background:none;box-shadow:inset 0 0 0 1.5px var(--shopb);border-radius:7px}
+.vband.ens{background:var(--hero);color:var(--amb);grid-row:1}.vband.ens.souhait{background:none;color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}.mj.ens{border-bottom:4px solid #f0a02e}
 </style>
 <link rel="manifest" href="manifest.webmanifest?v=30">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -743,6 +744,8 @@ function weekHTML(days){
   const bande=(id,t,cls)=>{let deb=-1;J.forEach((j,i)=>{const la=j.vl.some(x=>x.id===id);if(la&&deb<0)deb=i;if(deb>=0&&(!la||i===6)){barres.push({t,cls,a:deb,b:la?i:i-1});deb=-1}})};
   const vus=new Set();J.forEach(j=>j.vl.forEach(t=>{if(vus.has(t.id))return;if(t.kind==='vac'){vus.add(t.id);bande(t.id,t,'')}else if(estConge(t)){vus.add(t.id);bande(t.id,t,' cg')}}));
   barres.sort((x,y)=>(x.cls?1:0)-(y.cls?1:0)||x.a-y.a);
+  const ens=[];J.forEach((j,i)=>{const e=ensemble(j.k),d=ens[ens.length-1];if(!e)return;if(d&&d.b===i-1&&d.e===e)d.b=i;else ens.push({a:i,b:i,e})});
+  if(ens.length)h+='<div class="hr hj hv"><span></span>'+ens.map(({a,b,e})=>'<div class="vband ens'+(e<2?' souhait':'')+'" style="grid-column:'+(a+2)+'/'+(b+3)+'">'+(b-a>1?'💛 Tous ensemble':b>a?'💛 Ensemble':'💛')+(e<2?' ?':'')+'</div>').join('')+'</div>';
   if(barres.length)h+='<div class="hr hj hv"><span>Jour</span>'+barres.map(({t,cls,a,b})=>{
     let l=0;while((libre[l]||[]).some(([x,y])=>x<=b&&y>=a))l++;(libre[l]=libre[l]||[]).push([a,b]);
     const n=b-a+1,k=J[a].k,souhait=/souhait/i.test(t.t);
@@ -759,7 +762,7 @@ function weekHTML(days){
 function cellHTML(k,d){
   const vl=forDay(k),bacs=vl.filter(t=>t.kind==='bac'),ev=evDuJour(k),mk=vl.some(t=>t.kind==='vac'&&t.date===k)||schoolPeriods().some(p=>nextDay(p.dateEnd)===k)?markOf(vl,k):'';
   const max=ev.length>3?2:3,O=ordre();
-  return '<button class="mj'+(k===today?' td':'')+(k===(pickedDay||(mOff===0?today:''))?' sel':'')+(vl.some(t=>t.kind==='vac')?' vac':'')+'" data-day="'+k+'"><span class="mn"><b>'+d+'</b>'+mk+(bacs.length?'<span class="bd">'+bacs.map(t=>'<i style="background:'+t.col+'"></i>').join('')+'</span>':'')+'</span>'
+  return '<button class="mj'+(k===today?' td':'')+(k===(pickedDay||(mOff===0?today:''))?' sel':'')+(vl.some(t=>t.kind==='vac')?' vac':'')+(ensemble(k)===2?' ens':'')+'" data-day="'+k+'"><span class="mn"><b>'+d+'</b>'+mk+(bacs.length?'<span class="bd">'+bacs.map(t=>'<i style="background:'+t.col+'"></i>').join('')+'</span>':'')+'</span>'
     +ev.slice(0,max).map(t=>{const w=O.filter(i=>(t.who||[]).includes(i));return '<span class="mt'+((t.done||{})[k]?' fini':'')+(w.length?'':' tous')+'"'+(w.length?' style="background:'+fondDe(w)+'"':'')+'>'+(evIco(t)||'')+esc(titre(t,1))+'</span>'}).join('')
     +(ev.length>max?'<small>+'+(ev.length-max)+'</small>':'')+'</button>';
 }
@@ -1274,6 +1277,7 @@ const SCHOOL=[
   {t:'Vacances de Noël',date:'2026-12-19',dateEnd:'2027-01-03'},
   {t:'Vacances d’hiver',date:'2027-02-20',dateEnd:'2027-03-07'},
   {t:'Vacances de printemps',date:'2027-04-17',dateEnd:'2027-05-02'},
+  {t:'Pont de l’Ascension',date:'2027-05-07',dateEnd:'2027-05-09'},
   {t:'Vacances d’été',date:'2027-07-03',dateEnd:'2027-08-31'}
 ];
 const schoolPeriods=()=>SCHOOL;
@@ -1309,6 +1313,18 @@ const BACS=[
   {c:'#f2b32c',t:'Poubelle jaune · avant 19 h',on:k=>k.slice(0,4)==='2027'&&BAC_JAUNE.has(k.slice(5))}
 ];
 const BAC_JAUNE=new Set('01-08 01-22 02-05 02-19 03-05 03-19 04-02 04-16 04-30 05-14 05-28 06-11 06-18 06-25 07-02 07-09 07-16 07-23 07-30 08-06 08-13 08-20 08-27 09-03 09-10 09-17 10-01 10-15 10-29 11-12 11-26 12-10 12-25'.split(' '));
+/* Libres tous ensemble : férié, ou vacances scolaires et congé du salarié le même jour.
+   Rend 2 = sûr, 1 = congé seulement souhaité, 0 = non. Le week-end compte s'il prolonge un de ces jours. */
+function libreSemaine(k){
+  if(feriesOf(+k.slice(0,4)).has(k))return 2;
+  if(!schoolPeriods().some(p=>k>=p.date&&k<=p.dateEnd))return 0;
+  const v=names.findIndex((_,i)=>lookOf(i)===LOOKS[0]);if(v<0)return 0;
+  return Math.max(0,...tasks.filter(t=>estConge(t)&&!t.time&&(!(t.who||[]).length||t.who.includes(v))&&occurs(t,k)).map(t=>/souhait/i.test(t.t)?1:2));
+}
+function ensemble(k){
+  const we=x=>[0,6].includes(jourSem(x));if(!we(k))return libreSemaine(k);
+  const lun=shiftDay(k,jourSem(k)===6?2:1),ven=shiftDay(k,jourSem(k)===6?-1:-2);return Math.max(libreSemaine(ven),libreSemaine(lun));
+}
 const jourSem=k=>new Date(k+'T12:00').getDay();
 const bacIco=c=>'<svg class="bac" viewBox="0 0 20 22" width="16" height="18" aria-hidden="true"><path d="M3 7h14l-1.6 13.2a1.6 1.6 0 0 1-1.6 1.3H6.2a1.6 1.6 0 0 1-1.6-1.3Z" fill="#9aa3ad"/><path d="M1.5 3.2a1 1 0 0 1 1-1H7l1-1.4h4l1 1.4h4.5a1 1 0 0 1 1 1V6.5h-17Z" fill="'+c+'"/></svg>';
 const bacsOn=k=>BACS.map((b,i)=>({b,i})).filter(({b})=>b.on(k)).map(({b,i})=>({id:'p-'+i+'-'+k,kind:'bac',virt:true,ico:bacIco(b.c),col:b.c,t:b.t,date:k,rep:'once',days:[],who:[],time:'',end:'',place:'',note:'',done:{}}));
