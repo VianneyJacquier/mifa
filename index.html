@@ -312,6 +312,43 @@ input.gros{width:100%;font-size:1.2rem;font-weight:600;padding:14px;border-radiu
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=30">
 </head>
 <body>
+<!-- Animation d'ouverture : une fois par jour, un toucher la passe. Placée avant l'appli, qui charge derrière. -->
+<div id="splash" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:98;overflow:hidden;background:#12304f">
+<svg viewBox="0 0 512 900" style="width:100%;height:100%;display:block;overflow:visible">
+<defs><linearGradient id="spg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="900"><stop offset="0" stop-color="#f8c98a"/><stop offset=".33" stop-color="#e9c79a"/><stop offset=".62" stop-color="#7dbcc9"/><stop offset="1" stop-color="#3f93cf"/></linearGradient></defs>
+<rect x="-1500" width="3500" y="-1000" height="2900" fill="url(#spg)"/><rect class="sp-n" x="-1500" width="3500" y="-1000" height="1640" shape-rendering="crispEdges" fill="#12304f" opacity="0"/>
+<g id="sp-s"><circle cx="420" cy="225" r="26" fill="#fff0c2"/><g id="sp-r" stroke="#fff0c2" stroke-width="5" stroke-linecap="round"><path d="M456.0 225.0L468.0 225.0"/><path d="M445.5 250.5L453.9 258.9"/><path d="M420.0 261.0L420.0 273.0"/><path d="M394.5 250.5L386.1 258.9"/><path d="M384.0 225.0L372.0 225.0"/><path d="M394.5 199.5L386.1 191.1"/><path d="M420.0 189.0L420.0 177.0"/><path d="M445.5 199.5L453.9 191.1"/></g></g>
+<rect x="-1500" width="3500" y="640" height="1260" shape-rendering="crispEdges" fill="url(#spg)"/><rect class="sp-n" x="-1500" width="3500" y="640" height="1260" shape-rendering="crispEdges" fill="#12304f" opacity="0"/>
+<g fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"><path d="M-60 652C30 620 150 640 220 654S360 670 572 636"/><path d="M-60 682C60 652 170 686 250 680S400 652 572 676"/></g>
+<g id="sp-f" transform="translate(0 200)" fill="currentColor" stroke="currentColor" stroke-width="0" stroke-linecap="round" stroke-linejoin="round" style="color:#fff;filter:drop-shadow(0 4px 6px #1f6d8c80)">
+<g fill="none"><path stroke-width="18" d="M134 210Q160 246 176 286"/><path stroke-width="15" d="M205 274L176 286"/><path stroke-width="15" d="M224 274L260 314"/><path stroke-width="14" d="M286 338L260 314"/><path stroke-width="14" d="M312 338L338 308"/><path stroke-width="17" d="M388 208Q356 248 338 308"/></g>
+<g><circle cx="112" cy="152" r="35"/><rect x="80" y="196" width="64" height="112" rx="22"/><path stroke-width="25" d="M97 296V402M127 296V402"/><path fill="none" stroke-width="18" d="M90 210Q60 244 58 298"/></g>
+<g><path d="M400 118A34 34 0 0 1 434 152Q434 177.500 448.300 193.500Q427.200 197.900 421.100 178.900A34 34 0 0 1 378.900 178.900Q372.800 197.900 351.700 193.500Q366 177.500 366 152A34 34 0 0 1 400 118Z"/><path stroke-width="14" d="M387 204H413L438 328H362Z"/><path stroke-width="19" d="M386 330V404M414 330V404"/><path fill="none" stroke-width="17" d="M412 208Q444 240 452 294"/></g>
+<g><circle cx="214" cy="228" r="29"/><path d="M190.8 217.8C170.5 206.2 157.4 228.0 167.6 249.8C174.8 243.9 180.7 233.8 190.8 230.9Z"/><path d="M237.2 217.8C257.5 206.2 270.6 228.0 260.4 249.8C253.2 243.9 247.3 233.8 237.2 230.9Z"/><path stroke-width="14" d="M205 272H223L240 340H188Z"/><path stroke-width="16" d="M203 340V405M225 340V405"/></g>
+<g><circle cx="299" cy="298" r="25"/><rect x="279" y="326" width="40" height="56" rx="16"/><path stroke-width="15" d="M290 376V405M308 376V405"/></g>
+</g></svg></div>
+<script>
+(function(){
+  var s=document.getElementById('splash'),kill=function(){if(s&&s.parentNode)s.parentNode.removeChild(s);s=null};
+  try{
+    var d=new Date(),j=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),K='mifa-ouverture';
+    if(localStorage.getItem(K)===j||!s.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return kill();
+    localStorage.setItem(K,j);
+    var L=[],q=function(x){return s.querySelectorAll(x)},
+    an=function(e,k,t,o){var a=e.animate(k,Object.assign({duration:t,fill:'both',easing:'ease-out'},o));a.pause();L.push(a);return a};
+    s.style.display='block';
+    q('.sp-n').forEach(function(e){an(e,[{opacity:.88},{opacity:0}],1000,{delay:100})});
+    an(q('#sp-s')[0],[{transform:'translate(-164px,480px)'},{transform:'translate(-120px,150px)',offset:.55},{transform:'translate(0px,0px)'}],1150,{easing:'cubic-bezier(.3,.1,.3,1)'});
+    an(q('#sp-f')[0],[{color:'#0b2138'},{color:'#0b2138',offset:.3},{color:'#fff'}],1000,{delay:100});
+    an(q('#sp-r')[0],[{opacity:0},{opacity:1}],250,{delay:1050});
+    an(s,[{opacity:1},{opacity:0}],280,{delay:1650,easing:'ease-in'}).onfinish=kill;
+    var go=function(){requestAnimationFrame(function(){L.forEach(function(a){a.play()})})};
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+    s.addEventListener('click',kill);
+    setTimeout(kill,5000);
+  }catch(e){kill()}
+})();
+</script>
 <main>
   <div id="boot" style="background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px;line-height:1.5">
     <b>Mifa</b><br>
