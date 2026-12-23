@@ -287,6 +287,10 @@ input.gros{width:100%;font-size:1.2rem;font-weight:600;padding:14px;border-radiu
 .jrs{display:flex;gap:7px;overflow-x:auto;margin-bottom:4px}.jrs .chip{flex:1;padding:8px 6px;white-space:nowrap;font-size:.88rem}
 .two>div{min-width:0}.fcard input,.fcard select{min-width:0;max-width:100%}.whos{gap:6px;padding:0}.wbtn{min-width:0;padding:7px 2px}.wbtn .ic{margin:0}.sfold b{font-weight:600;color:var(--tx)}
 .panel .row.hero{margin-bottom:12px}
+.row.hero{padding:10px 14px;border-radius:18px;gap:10px}.swr:has(.hero){border-radius:18px}.hero small{font-size:.8rem}.hbx{margin-top:0}
+.hbx b,.hbx .hw1>span{display:inline;font-size:1.18rem;line-height:1.3;letter-spacing:0}.hbx b{margin-right:8px;color:var(--amb)}.hbx b i{font-size:.95rem}.hbx em{font-size:.88rem;margin-top:0}
+.hero .ck{width:30px;height:30px}.hbx .avs .ic svg{width:34px;height:34px}.hbx .avs .ic:only-child svg{width:42px;height:42px}
+.hbx .avs:has(.ic:nth-child(3)){max-width:58px;gap:2px}.hbx .avs:has(.ic:nth-child(3)) .ic{margin:0}.hbx .avs:has(.ic:nth-child(3)) .ic svg{width:27px;height:27px}
 </style>
 <link rel="manifest" href="manifest.webmanifest?v=30">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -630,7 +634,7 @@ function rowHTML(t,k){
    +'<div class="info" data-info="'+t.id+'"><div class="t"><span class="wd">'+wd+(hr?' '+hr:'')+'</span> '+(evIco(t)?evIco(t)+' ':'')+esc(t.t)
    +(t.place?'<span class="tm"> · '+esc(t.place)+'</span>':'')+(ext.length?'<span class="tm"> · '+ext.join(' · ')+'</span>':'')+'</div>'
    +(t.note?'<div class="m">📝 '+esc(t.note)+'</div>':'')+'</div></div>';
-  return fixed?row:swWrap(row,d);
+  return fixed||(k>today&&!d)?row:swWrap(row,d); // on ne coche pas un événement à venir
 }
 let cfgBd=[],cfgMsg='';
 let pickedDay=null,todoWho=null;
@@ -958,7 +962,7 @@ function drawPanel0(){
     const quand=dayTitle(k)+(t.dateEnd&&t.dateEnd>t.date?' · du '+fs(t.date)+' au '+fs(t.dateEnd):'')+(t.rep!=='once'?' · '+repLabel(t):'');
     $('#panel').innerHTML='<h2>Événement</h2><div class="row hero"><div class="info"><small>'+esc(quand)+'</small><div class="hbx"><div class="hw1">'+(t.time?'<b>'+esc(t.time)+(t.end?'<i> – '+esc(t.end)+'</i>':'')+'</b>':'')+'<span>'+(evIco(t)?evIco(t)+' ':'')+esc(t.t)+'</span>'+(t.place?'<em>'+esc(t.place)+'</em>':'')+'</div>'+avs(t)+'</div></div></div>'
      +(t.note?'<div class="fcard" style="white-space:pre-wrap">'+esc(t.note)+'</div>':'')
-     +(detailK?'<button class="go amb" id="d-done">'+(fait?'↩ Remettre à faire':'✓ Marquer comme fait')+'</button>':'')
+     +(detailK&&(fait||detailK<=today)?'<button class="go amb" id="d-done">'+(fait?'↩ Remettre à faire':'✓ Marquer comme fait')+'</button>':'')
      +'<div class="duo2"><button class="go sec" id="d-edit">Modifier</button>'+(mp?'<a class="go sec" target="_blank" rel="noopener" href="'+mp+'">Itinéraire</a>':'')+'</div>'
      +'<button class="suppr'+(dstep?' sur':'')+'" id="d-del">'+(dstep?'Confirmer la suppression':(t.rep!=='once'?'Supprimer (toute la série)':'Supprimer'))+'</button>';
     return;
@@ -1026,7 +1030,7 @@ function renderHome(){
   let h='';
   if(S){
     const t=S.t,row='<div class="row hero"'+(t.virt?'':' data-sw="ev" data-id="'+t.id+'" data-k="'+S.k+'"')+'><div class="info"'+infoDe(t,S.k)+'><small>'+esc(S.lab)+'</small><div class="hbx"><div class="hw1">'+(t.time?'<b>'+esc(t.time)+(t.end?'<i> – '+esc(t.end)+'</i>':'')+'</b>':'')+'<span>'+(t.ico||'')+' '+esc(t.t)+'</span>'+(t.place?'<em>'+esc(t.place)+'</em>':'')+'</div>'+avs(t)+'</div></div></div>';
-    h+=t.virt?row:swWrap(row,false);
+    h+=t.virt||S.k>today?row:swWrap(row,false);
   }else h+='<div class="row hero"><div class="info"><small>À venir</small><div class="hbx"><div class="hw1"><span>Rien de prévu</span><em>Touchez + pour ajouter un événement</em></div></div></div></div>';
   if(!S||S.k!==today)h+='<div class="day">Aujourd’hui</div>'+(jour.some(t=>isOpen(t,today))?'':'<div class="m libre">'+(jour.length?'Tout est fait ✅':'Journée libre ☀️')+'</div>');
   h+=l.map(t=>homeRow(t,today)).join('');
