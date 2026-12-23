@@ -237,6 +237,14 @@ select{min-height:48px}
 .pfoot{position:sticky;bottom:-18px;background:var(--bg);padding:8px 0 4px;margin-top:6px}
 .pfoot .go{margin-top:0}
 select{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--tx);min-height:48px}
+.sgrid{display:grid;grid-auto-flow:column;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:2px 12px;margin-bottom:10px}
+.sgrid .pill{display:flex;align-items:center;gap:8px;min-height:38px;padding:4px 0;border-radius:0;box-shadow:none;background:none;text-align:left;font-size:.94rem;line-height:1.2;border-bottom:1px solid var(--line)}
+.sgrid .pill:last-child,.sgrid .pill.fin{border-bottom:0}
+.sgrid .pill i{flex:none;width:18px;height:18px;border:1.5px solid var(--mut);border-radius:50%;font-style:normal;font-size:.72rem;display:flex;align-items:center;justify-content:center}
+.sgrid .pill span{min-width:0;overflow-wrap:anywhere}
+.sgrid .pill.got{opacity:.6;text-decoration:none}.sgrid .pill.got span{text-decoration:line-through}
+.sfold{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:40px;margin:0 0 10px;padding:6px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--mut);font:inherit;font-size:.9rem;cursor:pointer}
+.sfold i{font-style:normal}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -321,7 +329,7 @@ function renderHist(){
   const l=hist.filter(h=>!shop.some(s=>slug(s.t)===h.id)).sort((a,b)=>a.t.localeCompare(b.t,'fr'));
   el.innerHTML=l.length?'<label>🕘 Déjà achetés – touchez pour rajouter, appui long pour supprimer</label><div class="chips2" style="margin-bottom:6px">'+l.map(h=>'<button class="pill" data-hist="'+esc(h.id)+'">+ '+esc(h.t)+'</button>').join('')+'</div>':'';
 }
-let hdOpen=false,hdSel=new Set(),hdQ='';
+let cartOpen=false,hdOpen=false,hdSel=new Set(),hdQ='';
 const histAvail=()=>hist.filter(h=>!shop.some(s=>slug(s.t)===h.id)).sort((a,b)=>a.t.localeCompare(b.t,'fr'));
 const hdNorm=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function hdFilter(){const q=hdNorm(hdQ);document.querySelectorAll('#hd-list [data-hsel]').forEach(b=>{b.style.display=!q||hdNorm(b.textContent).includes(q)?'':'none'})}
@@ -740,10 +748,12 @@ function render(){
      +(!todos.length?'<div class="empty">Rien à faire 🎉<br>Touchez le bouton + pour ajouter une tâche.</div>':(!vis.length?'<div class="empty">Rien à faire pour cette sélection 🎉</div>':''))
      +(dn.length?'<button class="link" id="td-clear">Retirer les tâches terminées</button>':'');
   } else if(tab==='shop'){
-    const tot=shop.length,got=shop.filter(s=>s.done).length;
+    const all=shop.slice().sort((a,b)=>(a.at||0)-(b.at||0)),todo=all.filter(s=>!s.done),inCart=all.filter(s=>s.done),tot=all.length,got=inCart.length;
+    const grid=l=>'<div class="sgrid" style="grid-template-rows:repeat('+Math.ceil(l.length/2)+',auto)">'+l.map((s,i)=>'<button class="pill'+(s.done?' got':'')+(i+1===Math.ceil(l.length/2)?' fin':'')+'" data-sck="'+s.id+'" aria-pressed="'+!!s.done+'"><i>'+(s.done?'✓':'')+'</i><span>'+esc(s.t)+'</span></button>').join('')+'</div>';
     h='<div class="shh"><b style="font-size:1.45rem">🛒 Ma liste</b><span>'+(tot?got+' / '+tot+' dans le panier':'Rien à acheter')+'</span></div>'+(tot?'<div class="bar2"><i style="width:'+(100*got/tot)+'%"></i></div>':'')
      +histDrop()
-     +(tot?'<div class="chips2">'+shop.slice().sort((a,b)=>(!!a.done)-(!!b.done)||(a.at||0)-(b.at||0)).map(s=>'<button class="pill'+(s.done?' got':'')+'" data-sck="'+s.id+'">'+esc(s.t)+'</button>').join('')+'</div>':'')
+     +(todo.length?grid(todo):(tot?'<div class="empty">Tout est dans le panier ✅</div>':''))
+     +(inCart.length?'<button class="sfold" id="s-fold" aria-expanded="'+cartOpen+'"><span>✓ Dans le panier ('+got+')</span><i>'+(cartOpen?'▴':'▾')+'</i></button>'+(cartOpen?grid(inCart):''):'')
      +(!tot?'<div class="empty">Liste vide 🧺<br>Touchez le bouton + pour ajouter des articles.</div>':'')
      +(tot?'<div class="m" style="text-align:center;margin:10px 0">Astuce : appui long sur un article pour le supprimer</div>':'')
      +(got?'<button class="link" id="s-clear">Retirer les articles cochés</button>':'');
@@ -950,9 +960,9 @@ function mareeHTML(s){
   const suiv=(O,sg)=>etales(O,n-6e5,n+16*36e5,sg).find(x=>x[0]>n);
   const pm=suiv(ici?ONDES_SABLES:ONDES_BREST,1);if(!pm)return '';
   const co='<b>'+coefDe(pm[0])+'</b>';
-  if(!ici)return ' <span class="m mar">🌊 coef. '+co+'</span>';
+  if(!ici)return ' <span class="m mar">coef. '+co+'</span>';
   const bm=suiv(ONDES_SABLES,-1),l=[[pm[0],'PM '+hm(pm[0])+' ('+co+')']];if(bm)l.push([bm[0],'BM '+hm(bm[0])]);
-  return ' <span class="m mar">🌊 '+l.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(' · ')+'</span>';
+  return ' <span class="m mar">'+l.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(' · ')+'</span>';
 }
 function renderWx(){
   const el=$('#wx');
@@ -1037,6 +1047,7 @@ document.addEventListener('click',async e=>{
   if(el.id==='s-go'){await addShop(true);return}
   if(el.id==='s-clear'){for(const s of shop.filter(x=>x.done)){await rememberHist(s);await shopDel(s.id)}return}
   if(d.hist){const h=hist.find(x=>x.id===d.hist);if(h)addFromHist(h);return}
+  if(el.id==='s-fold'){cartOpen=!cartOpen;render();return}
   if(el.id==='hd-tg'){hdOpen=!hdOpen;if(!hdOpen){hdQ=''}render();return}
   if(d.hsel!==undefined&&d.hsel!==''){const id=d.hsel;hdSel.has(id)?hdSel.delete(id):hdSel.add(id);el.classList.toggle('on');el.firstChild.textContent=hdSel.has(id)?'✓':'';const n=hdSel.size,g=$('#hd-add');if(g){g.disabled=!n;g.textContent='Ajouter'+(n?' '+n+' article'+(n>1?'s':''):'')}const f=$('#hd-none');if(!!f!==!!n)render();return}
   if(el.id==='hd-none'){hdSel.clear();render();return}
